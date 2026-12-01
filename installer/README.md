@@ -1,6 +1,6 @@
 # robotframework-plugins
 
-Installs the Robot Framework plugins (skills, subagents and hooks for coding agents) into the folders each agent reads, for seven agents:
+Installs the Robot Framework plugins (skills, subagents and hooks for coding agents) into the folders each agent reads, for eight agents:
 
 | Agent | What it gets |
 |---|---|
@@ -11,6 +11,7 @@ Installs the Robot Framework plugins (skills, subagents and hooks for coding age
 | OpenCode | skills, subagents; edit validation, error hints and the environment report through its JS plugin |
 | Project Goose | skills, plus the subagents folded into `.goosehints` |
 | Claude Desktop | one upload-ready ZIP per skill (Customize → Skills → Upload a skill) |
+| Antigravity CLI | a plugin folder (`.agents/plugins/` or `~/.gemini/config/plugins/`): skills, subagents, the environment report and prompt routing |
 
 This package was called `rf-agentskills` up to 0.8.0. That name now forwards here.
 
@@ -67,6 +68,21 @@ robotframework-plugins install --agent claude-code --mode plugin
 robotframework-plugins install --agent claude-code --mode plugin --ref v5.1.0   # pin a release
 ```
 
+### The robotcode plugin or skill
+
+The plugins build on the RobotCode project's `robotcode` plugin, which teaches the agent the robotcode CLI. In plugin mode the installer adds it too: it registers the `robotframework-agent-plugins` marketplace and enables `robotcode@robotframework-agent-plugins` (Claude Code also gets `rf-stack`, which installs `rf-core` and `robotcode` together). Codex gets the two extra `codex plugin` commands, Cursor the steps. `--no-robotcode` leaves it out.
+
+File-mode installs make no network call, so they copy the robotcode skill only when you say where it comes from:
+
+```bash
+git clone --depth 1 --branch robotcode--v2.8.0 https://github.com/robotcodedev/robotframework-agent-plugins
+robotframework-plugins install --agent opencode --robotcode-source ./robotframework-agent-plugins   # a local clone: no network
+robotframework-plugins install --agent opencode --robotcode-source https://git.example.com/mirror/robotframework-agent-plugins
+robotframework-plugins install --agent opencode --robotcode-source github                          # downloads the tag's archive
+```
+
+The skill keeps its `LICENSE`, is recorded like the other files, and `uninstall` removes it. A later install without the flag leaves it as it is. In plugin mode, `--robotcode-source` with a folder or a git URL registers that internal mirror instead of GitHub.
+
 ### Upgrading
 
 Run `install` again with the same agent and scope. Files the previous install wrote that the new version no longer ships are removed when you haven't changed them; files you changed are kept and reported. `--dry-run` shows them as `remove` and `keep` rows first. An install made by `rf-agentskills` 0.8.0 or earlier is moved to the new layout the same way.
@@ -81,6 +97,7 @@ Pre-releases need an opt-in: `pipx install --pip-args=--pre robotframework-plugi
 robotframework-plugins install   [--agents all|none|detected|<csv> | --agent <name> | --all]
                                  [--plugins <csv>|all] [--scope project|user] [--project DIR]
                                  [--mode files|plugin] [--ref TAG] [--what skills,agents,hooks]
+                                 [--no-robotcode] [--robotcode-source DIR|GIT-URL|github]
                                  [--yes] [--no-input] [--dry-run] [--force]
 robotframework-plugins uninstall --agent <name> [--scope project|user] [--project DIR]
 robotframework-plugins catalog   [--json]   # the plugins this version bundles
@@ -156,7 +173,7 @@ Choose the ref deliberately:
 
 ## No telemetry
 
-The installer sends nothing anywhere. It only touches the network for the marketplace and package operations you ask for. The `bundle.fetch()` function of the Python API downloads from GitHub, or the source you configure, only when a program calls it; the installer's commands never do.
+The installer sends nothing anywhere. It only touches the network for the marketplace and package operations you ask for, and for `--robotcode-source` with a git URL or `github`. The `bundle.fetch()` function of the Python API downloads from GitHub, or the source you configure, only when a program calls it; the installer's commands never do.
 
 ## More
 

@@ -129,11 +129,84 @@ export function findRobotcode(cwd, { withVersion = false } = {}) {
       encoding: "utf-8",
       stdio: ["ignore", "pipe", "ignore"],
     });
-    if (r.error || r.status !== 0) continue;
+    // Not found: try the next candidate. Found but too slow to answer (a cold start
+    // under a short timeout): it is installed, version unknown, not missing.
+    if (r.error?.code === "ENOENT" || r.error?.code === "EACCES") continue;
+    if (r.error || r.signal) return { exe, version: null };
+    // A venv's robotcode that fails `--version` is installed but broken (unknown version);
+    // a failing bare `robotcode` on PATH counts as absent.
+    if (r.status !== 0) {
+      if (exe !== "robotcode") return { exe, version: null };
+      continue;
+    }
     const m = /(\d+\.\d+(?:\.\d+)?)/.exec(r.stdout ?? "");
     return { exe, version: m ? m[1] : null };
   }
   return null;
+}
+
+// The extras `robotcode[all]` brings, by the distribution that provides them,
+// and the commands each one adds (robotcode 2.8.0).
+export const ROBOTCODE_EXTRAS = [
+  { extra: "runner", dist: "robotcode-runner", commands: ["robot", "discover", "results", "libdoc"] },
+  { extra: "analyze", dist: "robotcode-analyze", commands: ["analyze"] },
+  { extra: "repl", dist: "robotcode-repl", commands: ["doc", "repl", "robot-debug"] },
+];
+export const ROBOTCODE_MIN = "2.8";
+
+const DIST_PROBE = [
+  "import json",
+  "from importlib import metadata as m",
+  "def v(n):",
+  "    try: return m.version(n)",
+  "    except Exception: return None",
+  `print(json.dumps({n: v(n) for n in ${JSON.stringify(["robotcode", "robotframework-robocop", ...ROBOTCODE_EXTRAS.map((e) => e.dist)])}}))`,
+].join("\n");
+
+// Installed versions of robotcode, its extras and Robocop in `py` ({dist: version|null}),
+// or null when the interpreter can't answer (missing, a stub, a timeout).
+export function robotcodeDistributions(py) {
+  if (!py) return null;
+  const r = spawnSync(py, ["-c", DIST_PROBE], {
+    ...spawnOptions(PROBE_TIMEOUT_MS),
+    encoding: "utf-8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (r.error || r.status !== 0) return null;
+  try {
+    const obj = JSON.parse((r.stdout ?? "").trim().split(/\r?\n/).pop() ?? "");
+    return obj && typeof obj === "object" ? obj : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether robotcode is ready in the project environment.
+ * `py` is the project interpreter (the one with Robot Framework); the extras are read
+ * from the interpreter next to the robotcode executable when it lives in a venv.
+ * @returns {{state: "missing"|"old"|"partial"|"ready", exe: string|null, version: string|null,
+ *            missingExtras: string[], robocop: boolean|null}}
+ *   missingExtras/robocop are only known when the metadata probe answered
+ *   (robocop: null = unknown).
+ */
+export function robotcodeReadiness(cwd, py) {
+  const rc = findRobotcode(cwd, { withVersion: true });
+  let probePy = py;
+  if (rc && rc.exe !== "robotcode") {
+    const sibling = join(dirname(rc.exe), IS_WIN ? "python.exe" : "python");
+    if (existsSync(sibling)) probePy = sibling;
+  }
+  const dists = robotcodeDistributions(probePy);
+  const version = rc?.version ?? dists?.robotcode ?? null;
+  const installed = rc !== null || Boolean(dists?.robotcode);
+  const missingExtras = dists?.robotcode ? ROBOTCODE_EXTRAS.filter((e) => !dists[e.dist]).map((e) => e.extra) : [];
+  const robocop = dists ? Boolean(dists["robotframework-robocop"]) : null;
+  let state = "ready";
+  if (!installed) state = "missing";
+  else if (version && !versionAtLeast(version, ROBOTCODE_MIN)) state = "old";
+  else if (missingExtras.length) state = "partial";
+  return { state, exe: rc?.exe ?? null, version, missingExtras, robocop };
 }
 
 // True when `version` ("2.8.0") is at least `min` ("2.8").

@@ -31,7 +31,7 @@ Each library's skill has its install command, post-install steps and verificatio
 ## robotcode (required)
 
 - Package `robotcode[all]>=2.8` (Python ≥ 3.10). Install as a **dev dependency in the project env**, never with `pipx`, `uvx` or `uv tool`: it imports your libraries. The `[all]` extra also installs Robocop (`robotframework-robocop>=6`), so Robocop needs no separate install.
-- uv: `uv add --dev "robotcode[all]>=2.8"` · Poetry: `poetry add --group dev "robotcode[all]>=2.8"` · pip: `pip install "robotcode[all]>=2.8"`.
+- uv: `uv add --dev "robotcode[all]>=2.8"` · Poetry: `poetry add --group dev "robotcode[all]>=2.8"` · PDM: `pdm add -dG dev "robotcode[all]>=2.8"` · pip: `pip install "robotcode[all]>=2.8"` (a `uv venv` has no pip: `uv pip install --python .venv "robotcode[all]>=2.8"`).
 - Verify: `uv run robotcode discover info` shows the project's `.venv` Python; `uv run robocop --version` works.
 - The rf-core validation hooks run `robotcode analyze code` (errors) and Robocop (deprecations, formatting) from the project environment.
 

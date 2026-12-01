@@ -23,6 +23,7 @@ body:
         - rf-core
         - rf-desktop
         - rf-mobile
+        - rf-stack
         - rf-web
         # plugins:end
     validations:

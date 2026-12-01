@@ -116,6 +116,6 @@ def test_plugin_mode_upgrade_replaces_the_removed_bundle(fake_home: Path, tmp_pa
     settings.write_text(json.dumps({"enabledPlugins": {"rf-agentskills@robotframework-plugins": True}}))
     (project / "requirements.txt").write_text("robotframework-browser\n")
     assert main(["install", "--scope", "project", "--project", str(project), "--agent", "claude-code",
-                 "--mode", "plugin", "--yes"]) == 0
+                 "--mode", "plugin", "--yes", "--no-robotcode"]) == 0
     assert json.loads(settings.read_text())["enabledPlugins"] == {
         f"{p}@robotframework-plugins": True for p in ("rf-core", "rf-web", "rf-api", "rf-mobile", "rf-desktop")}

@@ -11,6 +11,10 @@ Two need their own formats, generated from the canonical sources in
             ``permission`` block mapped from the Claude ``tools`` list) and
             ``variants/opencode/plugins/rf-core.js``, a JS plugin that
             runs the same hook scripts on OpenCode events.
+* Antigravity CLI: ``hooks.json`` at the plugin root (its loader reads only
+            that file), in Antigravity's format: named hook -> event ->
+            handlers, Claude tool names mapped to its own. Claude Code,
+            Copilot CLI and Codex read ``hooks/hooks.json`` and ignore it.
 
 Usage::
 
@@ -131,15 +135,67 @@ def opencode_plugin(hooks_json: Path, support_dir: str) -> str:
     )
 
 
+def antigravity_agent(md: Path) -> str:
+    """The subagent with ``tools`` as a YAML list: Antigravity's loader skips a
+    Claude-style ``tools: Read, Grep`` string (agy 1.5.0). Everything else is kept."""
+    text = md.read_text(encoding="utf-8")
+    end = text.index("\n---", 3)
+    head, rest = text[:end], text[end:]
+    lines = []
+    for line in head.splitlines():
+        if line.startswith("tools:") and "[" not in line:
+            names = [t.strip() for t in line.split(":", 1)[1].split(",") if t.strip()]
+            line = "tools: [" + ", ".join(names) + "]"
+        lines.append(line)
+    return "\n".join(lines) + rest
+
+
+#: Canonical hook event -> Antigravity event; Claude tool matcher -> Antigravity matcher
+#: (from `agy plugin import` of rf-core, agy 1.5.0; antigravity-support).
+ANTIGRAVITY_EVENTS = {"SessionStart": "SessionStart", "PostToolUse": "PostToolUse", "Stop": "Stop",
+                      "UserPromptSubmit": "PreInvocation"}
+ANTIGRAVITY_MATCHERS = {"Write|Edit": "write_to_file|write_file|replace_file_content|edit_file"}
+#: Not ported: Antigravity's PostToolUse input carries no tool output to scan.
+ANTIGRAVITY_SKIP = {("PostToolUse", "rf_error_hints.mjs")}
+
+
+def antigravity_hooks(hooks_json: Path, name: str) -> str:
+    hooks = json.loads(hooks_json.read_text(encoding="utf-8"))["hooks"]
+    events: dict[str, list] = {}
+    for event, groups in hooks.items():
+        target = ANTIGRAVITY_EVENTS.get(event)
+        if target is None:
+            continue
+        for group in groups:
+            handlers = []
+            for handler in group.get("hooks", []):
+                m = _SCRIPT_RE.search(handler.get("command", ""))
+                if not m or (event, m.group(1)) in ANTIGRAVITY_SKIP:
+                    continue
+                # Antigravity runs plugin hooks from the plugin's folder.
+                handlers.append({"type": "command", "command": f'node "./scripts/{m.group(1)}"',
+                                 "timeout": handler.get("timeout", 60)})
+            if not handlers:
+                continue
+            if target == "PostToolUse":
+                matcher = ANTIGRAVITY_MATCHERS.get(group.get("matcher", ""), group.get("matcher", ""))
+                events.setdefault(target, []).append({"matcher": matcher, "hooks": handlers})
+            else:  # events without a matcher take the handlers directly
+                events.setdefault(target, []).extend(handlers)
+    return json.dumps({name: events}, indent=2) + "\n"
+
+
 def build(plugin: Path) -> dict[str, str]:
     """Relative path under ``plugin`` -> file content."""
     out: dict[str, str] = {}
     for md in sorted((plugin / "agents").glob("*.md")):
         out[f"variants/codex/agents/{md.stem}.toml"] = codex_agent(md)
         out[f"variants/opencode/agents/{md.name}"] = opencode_agent(md)
+        out[f"variants/antigravity/agents/{md.name}"] = antigravity_agent(md)
     # Named after the plugin; it runs the scripts from <root>/<plugin>-files/.
     out[f"variants/opencode/plugins/{plugin.name}.js"] = opencode_plugin(plugin / "hooks" / "hooks.json",
                                                                        f"{plugin.name}-files")
+    out["hooks.json"] = antigravity_hooks(plugin / "hooks" / "hooks.json", plugin.name)
     return out
 
 

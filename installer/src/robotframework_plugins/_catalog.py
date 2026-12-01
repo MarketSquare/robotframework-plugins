@@ -20,7 +20,8 @@ import yaml
 #: on a breaking change to the documented entry fields; see the README's
 #: "Python API" section.
 CATALOG_FORMAT = 1
-#: Statuses that are bundled; ``removed`` plugins stay out.
+#: Statuses that are bundled; ``removed`` plugins stay out, and so do
+#: dependency-only plugins (``kind: dependency-only``), which ship no files.
 BUNDLED_STATUSES = ("active", "deprecated")
 #: A plugin's own top-level folders that are for this repository's CI, not for
 #: users. Skills ship example ``tests/`` folders too, so only the plugin root.
@@ -67,6 +68,10 @@ def catalog_entries(plugins_dir: Path) -> list[dict[str, Any]]:
     for d in sorted(p for p in plugins_dir.iterdir() if p.is_dir()):
         m = _manifest(d)
         if m["status"] not in BUNDLED_STATUSES:
+            continue
+        # A dependency-only plugin (rf-stack) has no files to install; Claude Code
+        # enables it by name from the marketplace (companion-plugin-dependency).
+        if m.get("kind") == "dependency-only":
             continue
         pj = _plugin_json(d)
         deps = [x if isinstance(x, str) else x["name"] for x in pj.get("dependencies", [])]

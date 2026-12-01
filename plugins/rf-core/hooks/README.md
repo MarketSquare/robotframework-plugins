@@ -231,6 +231,8 @@ After every Bash command it scans the output (first 20 000 characters) for Robot
 | `Invalid argument syntax '…'` | typed arguments `${count: int}` need RF 7.3+ (rf-language) |
 | `Resolving variable '…' failed` | scope, import order, `$var` in expressions (rf-language) |
 | `Importing library '…' failed` | install into the project environment (rf-setup) |
+| `robotcode: command not found`, `No module named robotcode` | robotcode is missing: ask the user, then install `robotcode[all]` with the project's command (rf-setup) |
+| `Error: No such command '…'` from robotcode | robotcode lacks that extra: install `robotcode[all]`; don't retry other spellings |
 
 It never blocks. It always exits 0, and unrelated or malformed input produces no output.
 
@@ -323,14 +325,22 @@ is a shipped skill or subagent.
 ## What `check_rf_environment.mjs` reports
 
 At `SessionStart` it reports the Robot Framework version and interpreter
-(same resolution as above, from the event's `cwd`), the robotcode version —
-without robotcode (or below 2.8) the error check on edit is disabled, and it
-names the robotcode plugin as the recommended companion — whether Robocop is
+(same resolution as above, from the event's `cwd`), whether robotcode is ready —
+version 2.8 or later with the `runner`, `analyze` and `repl` extras, read from the
+installed distributions; without them the error check on edit is disabled — whether
+the robotcode plugin is installed (recommended companion), whether Robocop is
 available (deprecation and formatting advice), and which library packages are
-importable. For missing packages it shows project-environment commands
-(`uv add …`, `uv add --dev "robotcode[all]"`) and points to the rf-setup skill; it never
-recommends `pip install` or a library's post-install step. A missing, empty or malformed
-event produces no output; it always exits 0.
+importable. The install command follows the project's package manager
+(`_install_advice.mjs`: uv, Poetry, PDM, Hatch, or pip into the project venv) and it
+points to the rf-setup skill; it never recommends `uvx`, `pipx` or a library's
+post-install step.
+
+The full report goes to stderr, for you. When Robot Framework is installed and
+robotcode is not ready, a short notice (at most 600 characters) goes to stdout as
+JSON in the calling agent's shape (`_hook_output.mjs`), because no agent shows a
+hook's stderr to the model on exit 0. It says what is missing, gives the command and
+tells the agent to ask you before installing. When robotcode is ready, stdout stays
+empty. A missing, empty or malformed event produces no output; it always exits 0.
 
 ## How `maybe_remind_robot_tests.mjs` decides
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -116,8 +117,11 @@ def _install_layout(tmp_path: Path) -> Path:
     return root / "plugins" / "rf-core.js"
 
 
-def _drive(plugin_js: Path, project: Path, steps: list[dict]) -> list[str]:
-    """Call the plugin's hooks in order; return output.output after each tool call."""
+def _drive(plugin_js: Path, project: Path, steps: list[dict], env: dict | None = None) -> list[str]:
+    """Call the plugin's hooks in order; return output.output after each tool call.
+    ``__SESSION__`` in an event step stands for the session ID of the tool calls."""
+    session = "S-" + uuid.uuid4().hex
+    steps = json.loads(json.dumps(steps).replace("__SESSION__", session))
     code = f"""
 import {{ RfAgentSkills }} from {json.dumps(plugin_js.as_uri())};
 const hooks = await RfAgentSkills({{ directory: {json.dumps(str(project))} }});
@@ -125,7 +129,7 @@ const steps = JSON.parse(process.argv[1]);
 const outputs = [];
 for (const s of steps) {{
   if (s.event) {{ await hooks.event({{ event: s.event }}); continue; }}
-  const input = {{ tool: s.tool, sessionID: {json.dumps("S-" + uuid.uuid4().hex)}, callID: s.callID }};
+  const input = {{ tool: s.tool, sessionID: {json.dumps(session)}, callID: s.callID }};
   await hooks["tool.execute.before"](input, {{ args: s.args }});
   const output = {{ title: "", output: s.output ?? "", metadata: {{}} }};
   await hooks["tool.execute.after"](input, output);
@@ -134,7 +138,7 @@ for (const s of steps) {{
 process.stdout.write(JSON.stringify(outputs));
 """
     res = subprocess.run([NODE, "--input-type=module", "-e", code, json.dumps(steps)],  # type: ignore[list-item]
-                         capture_output=True, text=True, timeout=120, cwd=project)
+                         capture_output=True, text=True, timeout=120, cwd=project, env=env)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
 
@@ -162,3 +166,29 @@ def test_opencode_plugin_bash_hints_and_quiet_tools(tmp_path: Path) -> None:
     ])
     assert "rf-language" in outs[0]
     assert outs[1] == "file text"
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+@pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX python and robotcode shims")
+def test_opencode_plugin_shows_robotcode_notice_in_first_tool_output(tmp_path: Path) -> None:
+    """hook-output-channels: OpenCode has no session-start injection, so the
+    environment notice rides on the first tool output (RF present, robotcode missing)."""
+    plugin_js = _install_layout(tmp_path)
+    py = tmp_path / ".venv" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text('#!/bin/sh\n[ "$1" = "-c" ] && [ "$2" = "import robot" ] && exit 0\n'
+                  'case "$2" in *robot.version*) echo 7.3; exit 0;; esac\nexit 1\n', encoding="utf-8")
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "robotcode").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    for f in (py, fake_bin / "robotcode"):
+        f.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "RF_HOOK_AGENT")}
+    env["PATH"] = f"{fake_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    outs = _drive(plugin_js, tmp_path, [
+        {"event": {"type": "session.created", "properties": {"info": {"id": "__SESSION__"}}}},
+        {"tool": "read", "callID": "c1", "args": {"filePath": "x.robot"}, "output": "file text"},
+        {"tool": "read", "callID": "c2", "args": {"filePath": "y.robot"}, "output": "more"},
+    ], env=env)
+    assert outs[0].startswith("file text") and "robotcode is not installed" in outs[0]
+    assert outs[1] == "more"

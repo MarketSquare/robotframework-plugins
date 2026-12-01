@@ -28,7 +28,9 @@ def _force_node(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _install(project: Path, *extra: str) -> int:
-    return main(["install", "--scope", "project", "--project", str(project), *extra])
+    """These tests cover our marketplace; the robotcode companion entries are covered in
+    test_robotcode_companion.py, so they are left out here."""
+    return main(["install", "--scope", "project", "--project", str(project), "--no-robotcode", *extra])
 
 
 def _settings(path: Path) -> dict:
@@ -108,7 +110,7 @@ def test_codex_plugin_mode_installs_agents_and_prints_commands(
 ) -> None:
     import subprocess
     calls: list[list[str]] = []
-    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd))  # must not run
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd) if cmd[0] == "codex" else None)  # must not run
     project = tmp_path / "proj"
     project.mkdir()
     assert _install(project, "--agent", "codex", "--mode", "plugin", "--ref", "v2.1.0") == 0
@@ -132,7 +134,7 @@ def test_codex_plugin_mode_runs_commands_with_yes(
         returncode = 0
 
     monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _Done())
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (calls.append(cmd) if cmd[0] == "codex" else None) or _Done())
     project = tmp_path / "proj"
     project.mkdir()
     assert _install(project, "--agent", "codex", "--mode", "plugin", "--yes") == 0

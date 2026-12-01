@@ -11,6 +11,7 @@ class implementing the protocol, append to ``ALL_ADAPTERS``.
 from __future__ import annotations
 
 from . import (
+    antigravity,
     claude_code,
     claude_desktop,
     codex,
@@ -29,6 +30,7 @@ ALL_ADAPTERS: tuple[type[Adapter], ...] = (
     goose.GooseAdapter,
     opencode.OpenCodeAdapter,
     claude_desktop.ClaudeDesktopAdapter,
+    antigravity.AntigravityAdapter,
 )
 
 

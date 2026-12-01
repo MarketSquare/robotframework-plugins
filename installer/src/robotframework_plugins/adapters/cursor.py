@@ -47,7 +47,10 @@ from ._base import (
     needs_support_dir,
     legacy_markers,
     MARKETPLACE_REPO,
+    ROBOTCODE_PLUGIN_ID,
+    ROBOTCODE_REPO,
     plugin_id,
+    robotcode_mirror,
     AdapterBase,
     ConfigMergeOp,
     InstallOptions,
@@ -126,6 +129,9 @@ class CursorAdapter(AdapterBase):
             "choose project or user scope.",
             "Cursor also imports the plugin when it is installed in Claude Code and "
             "enabled in .claude/settings.json (Settings -> Third-Party Imports).",
+            *([f"Cursor: add the marketplace {robotcode_mirror(opts) or 'https://github.com/' + ROBOTCODE_REPO} "
+               f"the same way and install {ROBOTCODE_PLUGIN_ID} (the RobotCode project's plugin)."]
+              if opts.robotcode else []),
         ))
 
     def _collect_targets(

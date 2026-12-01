@@ -102,6 +102,27 @@
       ]
     },
     {
+      "name": "rf-stack",
+      "source": "./plugins/rf-stack",
+      "description": "Claude Code only. Installs rf-core together with the RobotCode project's robotcode plugin in one step; needs the robotframework-agent-plugins marketplace.",
+      "author": {
+        "name": "manykarim",
+        "email": "manykarim@users.noreply.github.com"
+      },
+      "homepage": "https://github.com/MarketSquare/robotframework-plugins",
+      "repository": "https://github.com/MarketSquare/robotframework-plugins",
+      "license": "Apache-2.0",
+      "keywords": [
+        "robotframework",
+        "robotcode"
+      ],
+      "category": "testing",
+      "tags": [
+        "robot-framework",
+        "community"
+      ]
+    },
+    {
       "name": "rf-web",
       "source": "./plugins/rf-web",
       "description": "Browser Library and SeleniumLibrary skills for web tests.",
@@ -129,5 +150,8 @@
   "renames": {
     "rf-agentskills": null
   },
-  "forceRemoveDeletedPlugins": true
+  "forceRemoveDeletedPlugins": true,
+  "allowCrossMarketplaceDependenciesOn": [
+    "robotframework-agent-plugins"
+  ]
 }

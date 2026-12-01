@@ -1,0 +1,16 @@
+# Programme manifest: see schemas/catalog.schema.json and CONTRIBUTING.md.
+# A dependency-only plugin: no skills, subagents or hooks of its own. It installs
+# rf-core together with the RobotCode project's robotcode plugin (Claude Code only).
+# Tier community: it has no skills to evaluate, so it carries no eval evidence of its own.
+name: rf-stack
+summary: Claude Code only. Installs rf-core together with the RobotCode project's robotcode plugin in one step; needs the robotframework-agent-plugins marketplace.
+tier: community
+status: active
+kind: dependency-only
+maintainers:
+  - github: manykarim
+    name: Many Kasiriha
+libraries: []
+robotframework: ">=7.0"
+agents:
+  - claude-code

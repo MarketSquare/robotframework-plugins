@@ -9,12 +9,15 @@
 // results via `robotcode results`, and a one-line RF 7 syntax reminder.
 //
 // Schema:
-//   stdin  — Claude Code UserPromptSubmit event JSON.
-//   stdout — Either empty (no injection) or one JSON object of the form
-//            {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-//             "additionalContext": "..."}}.
+//   stdin  — UserPromptSubmit event JSON (Antigravity: PreInvocation, prompt in `lastUserInput`).
+//   stdout — Either empty (no injection) or one JSON object in the calling agent's
+//            shape (_hook_output.mjs; Claude Code: hookSpecificOutput.additionalContext).
 //   exit   — Always 0. The hook is non-blocking by design.
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { detectAgent, emitContext } from "./_hook_output.mjs";
 
 let raw = "";
 try { raw = readFileSync(0, "utf-8"); } catch { process.exit(0); }
@@ -22,7 +25,8 @@ if (!raw) process.exit(0);
 
 let event;
 try { event = JSON.parse(raw); } catch { process.exit(0); }
-const prompt = (event?.prompt ?? "").toString();
+// Antigravity's PreInvocation event carries the prompt as `lastUserInput`.
+const prompt = (event?.prompt ?? event?.lastUserInput ?? "").toString();
 if (!prompt) process.exit(0);
 
 // Robot Framework signal regex (case-insensitive). Conservative on
@@ -65,12 +69,16 @@ const CONTEXT = [
   "Write RF 7 syntax: RETURN, VAR, IF, Test Tags.",
 ].join("");
 
-const payload = {
-  hookSpecificOutput: {
-    hookEventName: "UserPromptSubmit",
-    additionalContext: CONTEXT,
-  },
-};
-
-process.stdout.write(JSON.stringify(payload) + "\n");
+// Antigravity runs this on PreInvocation, before every model call of a turn, and keeps
+// injected steps in the conversation: inject once per prompt there.
+if (detectAgent(event) === "antigravity") {
+  const conv = String(event.conversationId ?? "").replace(/[^A-Za-z0-9._-]/g, "_");
+  const digest = createHash("sha256").update(prompt).digest("hex").slice(0, 16);
+  const marker = conv ? join(tmpdir(), `rf-agentskills-prompt-${conv}-${digest}`) : "";
+  if (marker && existsSync(marker)) process.exit(0);
+  if (marker) {
+    try { writeFileSync(marker, "1"); } catch { /* inject again next time */ }
+  }
+}
+emitContext(event, "UserPromptSubmit", CONTEXT);
 process.exit(0);

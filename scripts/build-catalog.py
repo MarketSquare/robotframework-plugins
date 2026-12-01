@@ -41,6 +41,10 @@ import yaml
 from jsonschema import Draft202012Validator
 
 REPO = Path(__file__).resolve().parents[1]
+#: Dependencies outside this marketplace that a dependency-only plugin may declare
+#: (companion-plugin-dependency): the RobotCode project's robotcode plugin, as a
+#: bare string. Its marketplace goes into ``allowCrossMarketplaceDependenciesOn``.
+EXTERNAL_DEPENDENCIES = frozenset({"robotcode@robotframework-agent-plugins"})
 SCHEMA_REL = Path("schemas") / "catalog.schema.json"
 MANIFEST = "catalog.yaml"
 
@@ -74,9 +78,29 @@ class Plugin:
 
     @property
     def dependencies(self) -> list[str]:
-        """Names of the plugins this one depends on (``plugin.json``)."""
-        deps = self.plugin_json.get("dependencies", [])
-        return [d if isinstance(d, str) else d["name"] for d in deps]
+        """Names of the plugins of this marketplace this one depends on (``plugin.json``)."""
+        return [d for d in self._dependency_ids() if "@" not in d]
+
+    @property
+    def external_dependencies(self) -> list[str]:
+        """``name@marketplace`` dependencies outside this marketplace."""
+        return [d for d in self._dependency_ids() if "@" in d]
+
+    def _dependency_ids(self) -> list[str]:
+        out = []
+        for d in self.plugin_json.get("dependencies", []):
+            if isinstance(d, str):
+                out.append(d)
+            elif d.get("marketplace"):
+                out.append(f"{d['name']}@{d['marketplace']}")
+            else:
+                out.append(d["name"])
+        return out
+
+    @property
+    def dependency_only(self) -> bool:
+        """Ships nothing of its own; installs its dependencies together (``kind: dependency-only``)."""
+        return self.manifest.get("kind") == "dependency-only"
 
     @property
     def has_content(self) -> bool:
@@ -339,6 +363,27 @@ def plugin_json_text(p: Plugin, version: str) -> str:
     return _dump_json(data)
 
 
+ANTIGRAVITY_MANIFEST_REL = Path(".antigravity-plugin") / "plugin.json"
+
+
+def antigravity_manifest_text(p: Plugin, version: str) -> str:
+    """Antigravity CLI's manifest (antigravity-support): its schema refuses unknown keys,
+    so only the fields it defines, from the Claude manifest."""
+    pj = p.plugin_json
+    data: dict[str, Any] = {"name": p.name, "version": plugin_version(version)}
+    if pj.get("description"):
+        data["description"] = pj["description"]
+    author = pj.get("author")
+    if isinstance(author, dict) and author.get("name"):
+        data["author"] = {"name": author["name"]}
+    elif isinstance(author, str):
+        data["author"] = author
+    for key in ("homepage", "repository"):
+        if isinstance(pj.get(key), str):
+            data[key] = pj[key]
+    return _dump_json(data)
+
+
 def plugin_version_problems(root: Path, plugins: list[Plugin], version: str) -> list[str]:
     """A plugin.json whose version isn't the release version, naming both."""
     want = plugin_version(version)
@@ -410,6 +455,9 @@ def render_catalog_doc(plugins: list[Plugin], version: str) -> str:
         if m["libraries"]:
             out.append("- **Libraries:**")
             out += [f"  - {_library_line(lib)}" for lib in m["libraries"]]
+        if p.dependency_only:
+            brings = ", ".join(f"`{d}`" for d in p.plugin_json.get("dependencies", []) if isinstance(d, str))
+            out.append(f"- **Brings:** {brings} (nothing of its own; for {', '.join(m['agents'])} only)")
         out.append(f"- **Tested with:** {', '.join(m['agents'])}")
         out.append(f"- **Maintainers:** {_maintainers(p)}")
         out.append(f"- **Install (Claude Code):** `/plugin install {p.name}@robotframework-plugins`")
@@ -448,6 +496,11 @@ def render_marketplace(current: dict[str, Any], plugins: list[Plugin]) -> dict[s
     else:
         out.pop("metadata", None)
     out["plugins"] = [marketplace_entry(p) for p in listed(plugins)]
+    cross = sorted({d.split("@", 1)[1] for p in listed(plugins) for d in p.external_dependencies})
+    if cross:
+        out["allowCrossMarketplaceDependenciesOn"] = cross
+    else:
+        out.pop("allowCrossMarketplaceDependenciesOn", None)
     renames = dict(out.get("renames", {}))
     for p in plugins:
         if p.status == "removed":
@@ -566,14 +619,25 @@ def library_skill_problems(plugins: list[Plugin]) -> list[str]:
 
 
 def content_problems(plugins: list[Plugin]) -> list[str]:
-    """A listed plugin ships content of its own; dependencies name listed plugins,
-    without a version range (release-train: one version from one commit)."""
+    """A listed plugin ships content of its own, unless it is dependency-only; dependencies
+    name listed plugins, without a version range (release-train: one version from one
+    commit). Only a dependency-only plugin may name a plugin of another marketplace, and
+    only one of EXTERNAL_DEPENDENCIES (companion-plugin-dependency)."""
     by_name = {p.name: p for p in plugins}
     problems = []
     for p in listed(plugins):
         rel = f"plugins/{p.name}"
-        if not p.has_content:
+        if not p.has_content and not p.dependency_only:
             problems.append(f"{rel}: ships no skill, subagent or hook; a plugin needs content")
+        if p.dependency_only and p.has_content:
+            problems.append(f"{rel}: is dependency-only but ships content; drop `kind: dependency-only`")
+        if p.dependency_only and not p.plugin_json.get("dependencies"):
+            problems.append(f"{rel}: is dependency-only but declares no dependencies")
+        for dep in p.external_dependencies:
+            if dep not in EXTERNAL_DEPENDENCIES or not p.dependency_only:
+                problems.append(
+                    f"{rel}/.claude-plugin/plugin.json: dependency {dep!r} names another marketplace; only a "
+                    f"dependency-only plugin may, and only {', '.join(sorted(EXTERNAL_DEPENDENCIES))}")
         for dep in p.dependencies:
             if dep not in by_name or by_name[dep].status not in LISTED:
                 problems.append(f"{rel}/.claude-plugin/plugin.json: dependency {dep!r} is not a listed plugin")
@@ -619,6 +683,8 @@ def generated_files(root: Path, plugins: list[Plugin]) -> dict[Path, str]:
         files[init] = render_init(init.read_text(encoding="utf-8"), version)
     for p in listed(plugins):
         files[p.path / ".claude-plugin" / "plugin.json"] = plugin_json_text(p, version)
+        if not p.dependency_only:
+            files[p.path / ANTIGRAVITY_MANIFEST_REL] = antigravity_manifest_text(p, version)
     return files
 
 

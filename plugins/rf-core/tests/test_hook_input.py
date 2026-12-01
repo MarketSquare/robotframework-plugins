@@ -1,7 +1,8 @@
 """``_hook_input.mjs``: one reader for every agent's hook input (marketplace-distribution D2).
 
 Fixtures in ``tests/fixtures/hook_inputs/`` follow the input shapes recorded on
-2026-10-08 from Claude Code, Copilot CLI, VS Code, Codex and Cursor.
+2026-10-08 from Claude Code, Copilot CLI, VS Code, Codex and Cursor, and on 2026-12-01
+from Antigravity CLI 1.5.0.
 """
 from __future__ import annotations
 
@@ -47,6 +48,8 @@ def _normalize(name: str) -> dict:
     ("vscode-multi-replace", ["tests/a.robot", "resources/b.resource"]),
     ("vscode-apply-patch", ["tests/a.robot"]),
     ("codex-apply-patch", ["tests/new.robot", "resources/b.resource"]),
+    ("antigravity-write-file", ["tests/a.robot"]),
+    ("antigravity-replace-file-content", ["resources/b.resource"]),
 ])
 def test_edit_inputs_yield_the_edited_files(name: str, files: list[str]) -> None:
     r = _normalize(name)
@@ -57,6 +60,7 @@ def test_edit_inputs_yield_the_edited_files(name: str, files: list[str]) -> None
 @pytest.mark.parametrize(("name", "command"), [
     ("codex-bash", "robot tests"),
     ("vscode-run-in-terminal", "robot tests"),
+    ("antigravity-run-command", "robot tests"),
 ])
 def test_shell_inputs_yield_the_command(name: str, command: str) -> None:
     r = _normalize(name)

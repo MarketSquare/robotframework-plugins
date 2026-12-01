@@ -1261,6 +1261,60 @@ def test_check_rf_environment_points_to_setup_skill(tmp_path: Path) -> None:
     assert "rfbrowser init" not in err
 
 
+def _env_without_robotcode(tmp_path: Path) -> dict:
+    """PATH with a failing ``robotcode`` first, and no active venv."""
+    import stat
+    fake = tmp_path / "bin" / "robotcode"
+    fake.parent.mkdir(parents=True, exist_ok=True)
+    fake.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "RF_HOOK_AGENT")}
+    env["PATH"] = f"{fake.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+    return env
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX python shim")
+def test_check_rf_environment_notice_reaches_stdout(tmp_path: Path) -> None:
+    """hook-output-channels: the robotcode notice is model-facing JSON on stdout, not
+    only stderr (Claude Code never shows a hook's stderr to the model on exit 0)."""
+    _fake_venv(tmp_path, {"robot"})
+    out, err, rc = _run(CHECK_ENV_SCRIPT, {"cwd": str(tmp_path), "hook_event_name": "SessionStart"},
+                        env=_env_without_robotcode(tmp_path))
+    assert rc == 0
+    assert "Robot Framework Environment Check" in err
+    ctx = _expect_injection(out)["additionalContext"]
+    assert "robotcode is not installed" in ctx and "robotcode[all]" in ctx
+    assert "Ask the user" in ctx
+    assert len(ctx) <= 600
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX python shim")
+def test_check_rf_environment_notice_in_antigravity_shape(tmp_path: Path) -> None:
+    _fake_venv(tmp_path, {"robot"})
+    event = {"cwd": str(tmp_path), "hookEventName": "SessionStart", "conversationId": "c"}
+    out, _err, rc = _run(CHECK_ENV_SCRIPT, event, env=_env_without_robotcode(tmp_path))
+    assert rc == 0
+    payload = json.loads(out)
+    assert list(payload) == ["injectSteps"]
+    assert "robotcode is not installed" in payload["injectSteps"][0]["systemMessage"]["systemMessage"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX python shim")
+def test_check_rf_environment_no_notice_without_robot_framework(tmp_path: Path) -> None:
+    """A project without Robot Framework gets no model-facing text. ``python3``/``python``
+    on PATH are shadowed too: the interpreter lookup falls back to them."""
+    import stat
+    _fake_venv(tmp_path, set())
+    env = _env_without_robotcode(tmp_path)
+    for name in ("python3", "python"):
+        fake = tmp_path / "bin" / name
+        fake.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    out, _err, rc = _run(CHECK_ENV_SCRIPT, {"cwd": str(tmp_path)}, env=env)
+    assert rc == 0
+    _expect_no_injection(out)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="fake POSIX robotcode shim")
 def test_check_rf_environment_flags_old_robotcode(tmp_path: Path) -> None:
     import stat
@@ -1825,7 +1879,12 @@ def test_missing_robotcode_never_blocks(tmp_path: Path) -> None:
     suite = tmp_path / "broken.robot"
     suite.write_text(_BROKEN_FOR, encoding="utf-8")
     out, err, rc = _run(VALIDATE_SCRIPT, _write_payload(suite, tmp_path), env=_no_robotcode_env(tmp_path))
-    assert (rc, out, err) == (0, "", "")
+    # rf-validation-hooks "robotcode not installed": no block, and the only model-facing
+    # output is the once-per-session notice that the error check is off.
+    assert (rc, err) == (0, "")
+    payload = json.loads(out)
+    assert "decision" not in payload
+    assert "was not checked for errors" in payload["hookSpecificOutput"]["additionalContext"]
 
 
 @_posix_only
@@ -1925,3 +1984,40 @@ def test_format_check_unset_starts_no_formatter(tmp_path: Path, session_id: str)
     calls = log.read_text(encoding="utf-8")
     assert "robocop check" in calls  # the wrapper was used for tier 1
     assert "robocop format" not in calls
+
+
+# --- rf_error_hints.mjs: robotcode missing or without extras (rf-session-context-hooks) ---
+
+
+def test_error_hint_for_missing_robotcode_extra(tmp_path: Path) -> None:
+    """Scenario "Missing extra": names the extra, the project's command, no other spellings."""
+    (tmp_path / "poetry.lock").write_text("", encoding="utf-8")
+    event = _bash_event("Usage: robotcode [OPTIONS] COMMAND [ARGS]...\nError: No such command 'doc'.",
+                        f"s-{uuid.uuid4().hex}")
+    event["cwd"] = str(tmp_path)
+    stdout, _err, rc = _run(HINTS_SCRIPT, event)
+    hint = _hint(stdout)
+    assert rc == 0
+    assert "'doc'" in hint and "extras" in hint
+    assert 'poetry add --group dev "robotcode[all]>=2.8"' in hint
+    assert "Don't retry other spellings" in hint
+    assert len(hint) <= 400
+
+
+@pytest.mark.parametrize("output", ["bash: robotcode: command not found",
+                                    "/usr/bin/python3: No module named robotcode"])
+def test_error_hint_for_robotcode_not_installed(tmp_path: Path, output: str) -> None:
+    event = _bash_event(output, f"s-{uuid.uuid4().hex}")
+    event["cwd"] = str(tmp_path)
+    hint = _hint(_run(HINTS_SCRIPT, event)[0])
+    assert "robotcode is not installed" in hint and "Ask the user" in hint
+    assert "robotcode[all]" in hint and "rf-setup" in hint
+
+
+def test_robotcode_hints_once_per_session(tmp_path: Path) -> None:
+    """Scenario "Once per session"."""
+    session = f"s-{uuid.uuid4().hex}"
+    event = _bash_event("Error: No such command 'analyze'.", session)
+    event["cwd"] = str(tmp_path)
+    assert "'analyze'" in _hint(_run(HINTS_SCRIPT, event)[0])
+    assert _run(HINTS_SCRIPT, event)[0].strip() == ""

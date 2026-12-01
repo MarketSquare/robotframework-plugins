@@ -1,0 +1,1 @@
+{"conversationId": "c1", "cwd": "/work/proj", "error": "", "hookEventName": "PostToolUse", "modelName": "gemini", "stepIdx": 5, "toolCall": {"args": {"Content": "*** Test Cases ***\nT\n    Log    x\n", "Overwrite": true, "Path": "/work/proj/tests/a.robot"}, "id": "call_1", "name": "write_file"}}

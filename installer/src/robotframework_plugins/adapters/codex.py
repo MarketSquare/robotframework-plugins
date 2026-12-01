@@ -41,7 +41,9 @@ from .. import transforms as _x
 from ._base import (
     needs_support_dir,
     MARKETPLACE_REPO,
+    ROBOTCODE_PLUGIN_ID,
     plugin_id,
+    robotcode_marketplace_arg,
     AdapterBase,
     InstallOptions,
     InstallPlan,
@@ -147,7 +149,11 @@ class CodexAdapter(AdapterBase):
         add = ["codex", "plugin", "marketplace", "add", MARKETPLACE_REPO]
         if opts.ref:
             add += ["--ref", opts.ref]
-        return [add, *(["codex", "plugin", "add", plugin_id(p)] for p in opts.plugins)]
+        commands = [add, *(["codex", "plugin", "add", plugin_id(p)] for p in opts.plugins)]
+        if opts.robotcode:  # the RobotCode project's plugin (Codex installs no dependencies)
+            commands += [["codex", "plugin", "marketplace", "add", robotcode_marketplace_arg(opts)],
+                         ["codex", "plugin", "add", ROBOTCODE_PLUGIN_ID]]
+        return commands
 
     def _collect_targets(
         self,

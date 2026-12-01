@@ -34,7 +34,7 @@ export function runHook(script, payload) {
   if (!script || !existsSync(path)) return "";
   const r = spawnSync("node", [path], {
     input: JSON.stringify(payload), encoding: "utf-8", timeout: TIMEOUT_MS, windowsHide: true,
-    env: { ...process.env, TOOL_INPUT: "" },
+    env: { ...process.env, TOOL_INPUT: "", RF_HOOK_AGENT: "opencode" },
   });
   if (r.error || r.status === null) return "";
   if (r.status === 2) return (r.stderr ?? "").trim();

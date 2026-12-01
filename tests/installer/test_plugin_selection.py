@@ -91,7 +91,7 @@ def test_plugin_mode_enables_each_selected_plugin(two_plugin_bundle: Path, fake_
     project = tmp_path / "proj"
     project.mkdir()
     assert main(["install", "--scope", "project", "--project", str(project), "--agent", "claude-code",
-                 "--mode", "plugin", "--yes", "--plugins", "rf-core,rf-web"]) == 0
+                 "--mode", "plugin", "--yes", "--plugins", "rf-core,rf-web", "--no-robotcode"]) == 0
     enabled = json.loads((project / ".claude" / "settings.json").read_text())["enabledPlugins"]
     assert enabled == {"rf-core@robotframework-plugins": True, "rf-web@robotframework-plugins": True}
 
