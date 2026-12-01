@@ -1,0 +1,1 @@
+{"conversationId": "c1", "cwd": "/work/proj", "error": "", "hookEventName": "PostToolUse", "stepIdx": 3, "toolCall": {"args": {"CommandLine": "robot tests", "WaitMsBeforeAsync": 5000, "toolSummary": "Run tests"}, "id": "call_3", "name": "run_command"}}

@@ -40,6 +40,10 @@ from ._base import (
     InstallPlan,
     InstallTarget,
     marketplace_settings_merges,
+    robotcode_settings_merges,
+    ROBOTCODE_MARKETPLACE,
+    ROBOTCODE_PLUGIN_ID,
+    STACK_PLUGIN,
     upgrade_plugins,
     old_marketplace_note,
     skill_script_files,
@@ -114,6 +118,9 @@ class ClaudeCodeAdapter(AdapterBase):
             )
         return InstallPlan(targets=tuple(targets), merges=tuple(merges), notes=tuple(notes))
 
+    #: Enable rf-stack next to robotcode: only Claude Code resolves its dependencies.
+    enables_stack = True
+
     def plugin_plan(self, opts: InstallOptions) -> InstallPlan | None:
         """Point Claude Code at the marketplace via ``settings.json``.
 
@@ -140,8 +147,18 @@ class ClaudeCodeAdapter(AdapterBase):
         migrated = old_marketplace_note(settings)
         if migrated:
             notes.append(migrated)
-        return InstallPlan(merges=tuple(marketplace_settings_merges(settings, opts.ref, plugins)),
-                           notes=tuple(notes))
+        if opts.robotcode:
+            enabled = ([plugin_id(STACK_PLUGIN)] if self.enables_stack else []) + [ROBOTCODE_PLUGIN_ID]
+            notes.append(
+                f"{settings} also registers the {ROBOTCODE_MARKETPLACE} marketplace and enables "
+                f"{', '.join(enabled)} (the RobotCode project's plugin; --no-robotcode leaves it out). "
+                "If your organisation blocks that marketplace, see the README section "
+                "'Organisations that restrict marketplaces'."
+            )
+        return InstallPlan(
+            merges=(*marketplace_settings_merges(settings, opts.ref, plugins),
+                    *robotcode_settings_merges(settings, opts, stack=self.enables_stack)),
+            notes=tuple(notes))
 
     def _collect_targets(
         self,

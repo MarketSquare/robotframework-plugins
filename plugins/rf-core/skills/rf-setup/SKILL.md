@@ -69,13 +69,18 @@ venv + pip and Poetry equivalents: `references/venv-pip.md`, `references/poetry.
 
 ## Required: robotcode in the project environment
 
-The other Robot Framework skills and the rf-core validation hooks run the robotcode CLI (`robotcode doc`, `robotcode analyze code`, `robotcode results`, `robotcode robot-debug`). Install it in every new or repaired setup, right after Robot Framework, with the tool the project uses:
+The other Robot Framework skills and the rf-core validation hooks run the robotcode CLI (`robotcode doc`, `robotcode analyze code`, `robotcode results`, `robotcode robot-debug`). Install it in every new or repaired setup, right after Robot Framework, with the tool the project uses. In an existing project, ask the user before installing:
 
-| Tool | Command |
+| Tool (project signal) | Command |
 |---|---|
-| uv | `uv add --dev "robotcode[all]>=2.8"` |
-| Poetry | `poetry add --group dev "robotcode[all]>=2.8"` |
+| uv (`uv.lock`) | `uv add --dev "robotcode[all]>=2.8"` |
+| Poetry (`poetry.lock`) | `poetry add --group dev "robotcode[all]>=2.8"` |
+| PDM (`pdm.lock`) | `pdm add -dG dev "robotcode[all]>=2.8"` |
+| Hatch (`[tool.hatch]`) | add `robotcode[all]>=2.8` to the test environment's `dependencies` |
 | venv + pip | `pip install "robotcode[all]>=2.8"` (venv active; also add it to `requirements-dev.txt`) |
+| venv made by `uv venv` (no pip) | `uv pip install --python .venv "robotcode[all]>=2.8"` |
+
+- **`Error: No such command 'analyze'`** (or `doc`, `results`, …) means robotcode is installed without its extras: install `robotcode[all]` with the same command. Don't try other spellings of the command.
 
 - **Why `[all]`:** the base `robotcode` package only has `config` and `profiles`. The skills need the `runner` extra (`robot`, `discover`, `results`, `libdoc`), `analyze` (`analyze code`) and `repl` (`doc`, `repl`, `robot-debug`), and the hooks need Robocop. Only `[all]` brings all of them.
 - **Why ≥ 2.8:** `robotcode doc` (keyword lookup) first ships in 2.8. For an older install, run the same command again: it raises the lower bound and upgrades robotcode.

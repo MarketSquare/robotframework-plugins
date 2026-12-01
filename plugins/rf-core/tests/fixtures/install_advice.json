@@ -1,0 +1,22 @@
+{
+  "_comment": "robotcode install advice per project layout (robotcode-prerequisite). Shared by the hook tests (plugins/rf-core/tests/test_install_advice.py) and the installer's doctor tests. Paths are relative to the project; the project venv is shown as .venv.",
+  "cases": [
+    {"id": "uv-lock", "files": {"uv.lock": "", "pyproject.toml": "[project]\nname = 'x'\n"}, "manager": "uv",
+     "contains": ["uv add --dev \"robotcode[all]>=2.8\""]},
+    {"id": "uv-section", "files": {"pyproject.toml": "[tool.uv]\ndev-dependencies = []\n"}, "manager": "uv",
+     "contains": ["uv add --dev \"robotcode[all]>=2.8\""]},
+    {"id": "poetry-lock", "files": {"poetry.lock": "", "pyproject.toml": "[tool.poetry]\nname = 'x'\n"}, "manager": "poetry",
+     "contains": ["poetry add --group dev \"robotcode[all]>=2.8\""]},
+    {"id": "pdm-lock", "files": {"pdm.lock": ""}, "manager": "pdm",
+     "contains": ["pdm add -dG dev \"robotcode[all]>=2.8\""]},
+    {"id": "hatch", "files": {"pyproject.toml": "[tool.hatch.envs.default]\ndependencies = []\n"}, "manager": "hatch",
+     "contains": ["Hatch environment", "robotcode[all]>=2.8"]},
+    {"id": "venv-pip-requirements-dev", "files": {".venv/pyvenv.cfg": "home = /usr/bin\n", "requirements-dev.txt": "robotframework\n"},
+     "manager": "pip", "contains": [".venv/bin/python -m pip install \"robotcode[all]>=2.8\"", "requirements-dev.txt"],
+     "excludes": ["uv add"]},
+    {"id": "uv-made-venv", "files": {".venv/pyvenv.cfg": "home = /usr/bin\nuv = 0.9.26\n"}, "manager": "pip",
+     "contains": ["uv pip install --python .venv \"robotcode[all]>=2.8\""], "excludes": ["uv add", "-m pip"]},
+    {"id": "nothing", "files": {}, "manager": "unknown",
+     "contains": ["uv add --dev \"robotcode[all]>=2.8\"", "rf-setup"]}
+  ]
+}

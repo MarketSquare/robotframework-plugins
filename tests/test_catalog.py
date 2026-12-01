@@ -235,6 +235,53 @@ def test_dependency_version_range_refused(tmp_path: Path, capsys: pytest.Capture
         capsys.readouterr().err)
 
 
+# --- dependency-only plugins and the one external dependency (companion-plugin-dependency) --
+
+def test_rf_stack_accepted_without_content() -> None:
+    """plugin-split "rf-stack accepted without content": the repository check passes with it."""
+    plugins = {p.name: p for p in bc.load_plugins()}
+    stack = plugins["rf-stack"]
+    assert stack.dependency_only and not stack.has_content
+    assert stack.dependencies == ["rf-core"]
+    assert stack.external_dependencies == ["robotcode@robotframework-agent-plugins"]
+    assert bc.content_problems(list(plugins.values())) == []
+
+
+def test_marketplace_allows_only_the_robotcode_marketplace() -> None:
+    market = json.loads((REPO / bc.MARKETPLACE_REL).read_text(encoding="utf-8"))
+    assert market["allowCrossMarketplaceDependenciesOn"] == ["robotframework-agent-plugins"]
+
+
+def _set_dependencies(root: Path, plugin: str, deps: list) -> None:
+    pj = root / "plugins" / plugin / ".claude-plugin" / "plugin.json"
+    data = json.loads(pj.read_text(encoding="utf-8"))
+    data["dependencies"] = deps
+    pj.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(("plugin", "deps", "message"), [
+    ("rf-stack", ["rf-core", "robotcode@some-other-marketplace"], "'robotcode@some-other-marketplace' names another marketplace"),
+    ("rf-stack", ["rf-core", {"name": "robotcode", "marketplace": "robotframework-agent-plugins", "version": ">=2.8.0"}],
+     "dependency 'robotcode' has a version range"),
+    ("rf-web", ["rf-core", "robotcode@robotframework-agent-plugins"],
+     "'robotcode@robotframework-agent-plugins' names another marketplace; only a dependency-only plugin may"),
+])
+def test_dependency_only_plugin_checked(tmp_path: Path, capsys: pytest.CaptureFixture[str], plugin: str,
+                                        deps: list, message: str) -> None:
+    """plugin-catalogue "Dependency-only plugin checked": other marketplaces and version ranges fail."""
+    root = _full_scratch(tmp_path)
+    _set_dependencies(root, plugin, deps)
+    assert bc.main(["--check", "--root", str(root)]) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_dependency_only_plugin_without_dependencies_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = _full_scratch(tmp_path)
+    _set_dependencies(root, "rf-stack", [])
+    assert bc.main(["--check", "--root", str(root)]) == 1
+    assert "plugins/rf-stack: is dependency-only but declares no dependencies" in capsys.readouterr().err
+
+
 def test_one_marketplace_lists_the_plugins_rf_core_first() -> None:
     market = json.loads((REPO / bc.MARKETPLACE_REL).read_text(encoding="utf-8"))
     names = [e["name"] for e in market["plugins"]]

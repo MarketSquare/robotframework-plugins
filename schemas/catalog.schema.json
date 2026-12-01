@@ -20,6 +20,10 @@
     },
     "tier": {"enum": ["verified", "community"]},
     "status": {"enum": ["active", "deprecated", "removed"]},
+    "kind": {
+      "description": "What the plugin ships. content (default): skills, subagents or hooks. dependency-only: nothing of its own; its plugin.json dependencies install other plugins together (rf-stack).",
+      "enum": ["content", "dependency-only"]
+    },
     "maintainers": {
       "description": "Plugin maintainers. An active plugin needs at least one; scripts/build-catalog.py checks it (plugin-lifecycle, 'Ownership can be handed over').",
       "type": "array",

@@ -133,7 +133,7 @@ entries:
 - scanner: cisco
   rule: DATA_EXFIL_ENV_DUMP
   file: plugins/rf-core/scripts/validate_robot.mjs
-  fingerprint: a9d9166687e64954
+  fingerprint: fbbf9fbd453c90f0
   severity: HIGH
   reason: 'False positive: the hook passes its own environment to its own child process (node validate_robot.mjs)
     with TOOL_INPUT cleared; nothing leaves the machine.'
@@ -216,5 +216,22 @@ entries:
   severity: CRITICAL
   reason: 'Accepted: the hook starts fixed programs (node, the project''s Python, robotcode) with argument arrays
     through spawnSync, never through a shell; the only inputs are file paths from the hook event.'
+  reviewed_by: manykarim
+  expires: '2027-11-08'
+- scanner: cisco
+  rule: COMMAND_INJECTION_JS_CHILD_PROCESS
+  file: plugins/rf-core/scripts/_python_env.mjs
+  fingerprint: 9fb890e50dcd1f00
+  severity: CRITICAL
+  reason: 'Accepted: the hook starts fixed programs (node, the project''s Python, robotcode) with argument arrays
+    through spawnSync, never through a shell; the only inputs are file paths from the hook event.'
+  reviewed_by: manykarim
+  expires: '2027-11-08'
+- scanner: skillspector
+  rule: RA1
+  file: plugins/rf-core/variants/antigravity/agents/rf-test-architect.md
+  fingerprint: 5943071c8ec4dd62
+  severity: HIGH
+  reason: 'False positive: the text forbids overwriting existing files (''never overwrite existing files'').'
   reviewed_by: manykarim
   expires: '2027-11-08'

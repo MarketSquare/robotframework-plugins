@@ -4,6 +4,30 @@ Every plugin (`rf-core`, `rf-web`, `rf-api`, `rf-mobile`, `rf-desktop`) and the 
 
 ## Unreleased
 
+### rf-stack (new)
+
+- **New plugin `rf-stack` for Claude Code.** It has no content of its own and depends on `rf-core` and on the RobotCode project's `robotcode@robotframework-agent-plugins`, so one install brings both. Add the `robotframework-agent-plugins` marketplace first; Claude Code doesn't add it for you. The marketplace now allows that one cross-marketplace dependency (`allowCrossMarketplaceDependenciesOn`). `rf-core` and the technology plugins still depend on nothing outside this marketplace, so an organisation that blocks the upstream marketplace loses only `rf-stack`; the README's new section "Organisations that restrict marketplaces" lists the other routes (allowlist, internal mirror, plain skill folder). Tier `community`: there is nothing in it to evaluate.
+
+### rf-core
+
+- **The session check now reaches the model.** It wrote only to stderr, which no agent shows to the model on exit 0. When Robot Framework is installed and robotcode isn't ready, a short notice now goes to stdout in the shape the calling agent reads (Claude Code, Codex, OpenCode: `hookSpecificOutput`; Antigravity: `injectSteps`; Cursor: `additional_context`). The full report stays on stderr. All context hooks use the same helper.
+- **robotcode readiness, not just presence.** The check reads the installed `runner`, `analyze` and `repl` extras and Robocop. A base `robotcode` without `[all]` was reported as "available; errors are checked on every edit"; it now gets the command that installs `robotcode[all]`.
+- **Install advice follows the project's tool:** uv, Poetry, PDM, Hatch, or pip into the project venv (`uv pip` for a venv made by `uv venv`), and tells the agent to ask you before installing.
+- **The validation hook says when it couldn't check a file.** Without robotcode, below 2.8, or without the `analyze` extra, it tells the agent once per session that the edit was applied but not checked, instead of passing silently. Copilot CLI gets this through `decision`/`reason`, the only hook output it passes to the model.
+- **New error hints:** `robotcode: command not found` and `Error: No such command '…'` get a one-time hint with the install command.
+- `rf-setup` lists the PDM, Hatch and `uv venv` commands and the ask-first rule.
+- **Antigravity CLI support.** Every plugin carries an `.antigravity-plugin/plugin.json`, and rf-core an Antigravity-format `hooks.json` at its root (generated; Claude Code, Copilot CLI and Codex keep reading `hooks/hooks.json`). Antigravity gets the environment notice at session start and the skill routing before each prompt; it passes no `PostToolUse` output to the model. Its hook input (`toolCall`, `conversationId`) is read too.
+
+### Installer
+
+- **Antigravity CLI** (`--agent antigravity`): writes each plugin as a folder Antigravity loads, `.agents/plugins/<plugin>/` or `~/.gemini/config/plugins/<plugin>/`, with the subagents in its format (`tools` as a list). No `agy` needed on PATH.
+- **The robotcode companion.** Plugin mode registers the `robotframework-agent-plugins` marketplace and enables `robotcode@robotframework-agent-plugins` (Claude Code: also `rf-stack`; Codex: two more `codex plugin` commands; Cursor: the steps). `--no-robotcode` leaves it out; `--robotcode-source <folder|git-url|github>` takes it from a mirror. File mode copies the robotcode skill only with `--robotcode-source`, so a plain install stays offline.
+- `install` and `doctor` report whether `robotcode[all]>=2.8` is ready in the project environment, with the command for the project's package manager. The installer never installs robotcode.
+
+### rf-desktop
+
+- **PlatynUI 0.14.** `rf-platynui` now targets `robotframework-PlatynUI==0.14.0.dev26` (0.12.0.dev330 is no longer on PyPI). It uses `Get Attribute Value` (the old `Get Attribute` is a deprecated alias) and documents the new keywords: `Wait Until Exists`, `Wait Until Gone`, `Wait Until Attribute Value`, `Wait Until Query`, `Set Query Settings`, `Pointer Scroll` and `Get Element At Point`. The dev group and CI pin `platynui-cli==0.14.0.dev26` as well.
+
 ## 5.1.0 — 2026-11-23
 
 ### rf-core

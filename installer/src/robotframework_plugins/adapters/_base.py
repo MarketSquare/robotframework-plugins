@@ -61,6 +61,11 @@ class InstallOptions:
     # True when ``--plugins`` named the plugins. Otherwise an upgrade keeps
     # what the target already has (see ``upgrade_plugins``).
     plugins_explicit: bool = False
+    # The RobotCode project's robotcode plugin or skill (companion-plugin-dependency):
+    # off with --no-robotcode; ``robotcode_source`` is --robotcode-source (a folder,
+    # a git URL, or "github"), the mirror in plugin mode and the skill source in file mode.
+    robotcode: bool = True
+    robotcode_source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -409,6 +414,66 @@ def marketplace_settings_merges(
         op("enabledPlugins", {plugin_id(p): True for p in plugins},
            "enabled plugin(s) " + ", ".join(plugin_id(p) for p in plugins)),
     ]
+
+
+#: The RobotCode project's agent plugin (companion-plugin-dependency).
+ROBOTCODE_MARKETPLACE = "robotframework-agent-plugins"
+ROBOTCODE_REPO = "robotcodedev/robotframework-agent-plugins"
+ROBOTCODE_PLUGIN_ID = f"robotcode@{ROBOTCODE_MARKETPLACE}"
+#: Upstream tag the skill fallback is taken from (design D7); bumped per release.
+ROBOTCODE_PLUGIN_TAG = "robotcode--v2.8.0"
+#: Dependency-only plugin that installs rf-core and robotcode together (Claude Code).
+STACK_PLUGIN = "rf-stack"
+
+
+def robotcode_mirror(opts: InstallOptions) -> str | None:
+    """The --robotcode-source mirror for the marketplace, or None for GitHub."""
+    src = (opts.robotcode_source or "").strip()
+    return None if not src or src == "github" else src
+
+
+def robotcode_marketplace_source(opts: InstallOptions) -> dict[str, Any]:
+    """``extraKnownMarketplaces`` source for robotframework-agent-plugins: GitHub, a
+    local folder, or a git URL of an internal mirror that keeps the marketplace name."""
+    mirror = robotcode_mirror(opts)
+    if mirror is None:
+        return {"source": "github", "repo": ROBOTCODE_REPO}
+    if Path(mirror).expanduser().is_dir():
+        return {"source": "directory", "path": str(Path(mirror).expanduser().resolve())}
+    return {"source": "git", "url": mirror}
+
+
+def robotcode_settings_merges(settings_path: Path, opts: InstallOptions, *, stack: bool) -> list[ConfigMergeOp]:
+    """Marketplace entry and enabled plugins for the robotcode companion. ``stack``
+    also enables rf-stack (Claude Code only: the other agents don't resolve dependencies)."""
+    if not opts.robotcode:
+        return []
+    from .. import transforms as _x
+
+    def op(key: str, values: dict[str, Any], what: str) -> ConfigMergeOp:
+        return ConfigMergeOp(
+            path=settings_path,
+            description=f"add {what} to {settings_path}",
+            apply=lambda: _x.merge_json_at_path(settings_path, [key], values),
+            revert=lambda: _x.remove_json_keys_at_path(settings_path, [key], list(values)),
+            kind="json_nested",
+            key_path=(key,),
+        )
+
+    enabled = {ROBOTCODE_PLUGIN_ID: True}
+    if stack:
+        enabled = {plugin_id(STACK_PLUGIN): True, **enabled}
+    return [
+        op("extraKnownMarketplaces", {ROBOTCODE_MARKETPLACE: {"source": robotcode_marketplace_source(opts)}},
+           f"marketplace {ROBOTCODE_MARKETPLACE}"),
+        op("enabledPlugins", enabled, "enabled plugin(s) " + ", ".join(enabled)),
+    ]
+
+
+def robotcode_marketplace_arg(opts: InstallOptions) -> str:
+    """What `<agent> plugin marketplace add` takes for the robotcode marketplace."""
+    mirror = robotcode_mirror(opts)
+    return mirror if mirror is not None else ROBOTCODE_REPO
 
 
 def needs_support_dir(src_root: Path) -> bool:

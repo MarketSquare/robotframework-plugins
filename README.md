@@ -1,6 +1,6 @@
 # Robot Framework plugins
 
-Skills, subagents and hooks that help coding agents write, run and fix Robot Framework tests. They work with eight agents: Claude Code, GitHub Copilot CLI, GitHub Copilot in VS Code, OpenAI Codex, Cursor, OpenCode, Project Goose and Claude Desktop.
+Skills, subagents and hooks that help coding agents write, run and fix Robot Framework tests. They work with nine agents: Claude Code, GitHub Copilot CLI, GitHub Copilot in VS Code, OpenAI Codex, Cursor, OpenCode, Project Goose, Claude Desktop and Google Antigravity CLI.
 
 Install `rf-core` for the Robot Framework language, environment setup and Python keyword libraries, then add the plugin for each library you test with: web, API, mobile or desktop. The plugins sit next to the RobotCode project's own [`robotcode` plugin](https://github.com/robotcodedev/robotframework-agent-plugins), which teaches agents the robotcode CLI.
 
@@ -26,7 +26,9 @@ Install `rf-core` for the Robot Framework language, environment setup and Python
    **Claude Code**
    ```bash
    claude plugin marketplace add MarketSquare/robotframework-plugins#stable
-   claude plugin install rf-web@robotframework-plugins       # brings rf-core
+   claude plugin marketplace add robotcodedev/robotframework-agent-plugins
+   claude plugin install rf-stack@robotframework-plugins     # brings rf-core and the robotcode plugin
+   claude plugin install rf-web@robotframework-plugins
    ```
 
    **GitHub Copilot CLI**
@@ -34,6 +36,8 @@ Install `rf-core` for the Robot Framework language, environment setup and Python
    copilot plugin marketplace add MarketSquare/robotframework-plugins#stable
    copilot plugin install rf-core@robotframework-plugins
    copilot plugin install rf-web@robotframework-plugins
+   copilot plugin marketplace add robotcodedev/robotframework-agent-plugins
+   copilot plugin install robotcode@robotframework-agent-plugins
    ```
 
    **OpenAI Codex**
@@ -41,6 +45,8 @@ Install `rf-core` for the Robot Framework language, environment setup and Python
    codex plugin marketplace add MarketSquare/robotframework-plugins --ref stable
    codex plugin add rf-core@robotframework-plugins
    codex plugin add rf-web@robotframework-plugins
+   codex plugin marketplace add robotcodedev/robotframework-agent-plugins
+   codex plugin add robotcode@robotframework-agent-plugins
    ```
 
    **VS Code (GitHub Copilot)**: in your user settings, set `"chat.plugins.enabled": true`, `"chat.useHooks": true` and `"chat.plugins.marketplaces": ["MarketSquare/robotframework-plugins#stable"]`. Then install `rf-core` and `rf-web` in the Extensions view. VS Code doesn't install `rf-core` for you.
@@ -63,6 +69,7 @@ Install `rf-core` for the Robot Framework language, environment setup and Python
 | `rf-api` | verified | active | RequestsLibrary and RESTinstance skills for API tests. | RequestsLibrary, RESTinstance | [@manykarim](https://github.com/manykarim) |
 | `rf-desktop` | verified | active | PlatynUI skill for desktop UI tests. | PlatynUI | [@manykarim](https://github.com/manykarim) |
 | `rf-mobile` | verified | active | AppiumLibrary skill for Android and iOS tests. | AppiumLibrary | [@manykarim](https://github.com/manykarim) |
+| `rf-stack` | community | active | Claude Code only. Installs rf-core together with the RobotCode project's robotcode plugin in one step; needs the robotframework-agent-plugins marketplace. | Robot Framework | [@manykarim](https://github.com/manykarim) |
 | `rf-web` | verified | active | Browser Library and SeleniumLibrary skills for web tests. | Browser, SeleniumLibrary | [@manykarim](https://github.com/manykarim) |
 
 Tiers and what they mean: [GOVERNANCE.md](GOVERNANCE.md). Full details per plugin: [docs/catalog.md](docs/catalog.md).
@@ -75,7 +82,7 @@ Release **5.1.0**: the installer and every plugin below carry this version (`v5.
 There are two ways to install, and both work at **user scope** (every project on your machine) or **project scope** (one repository, shared with your team):
 
 - **Plugin marketplace**: Claude Code, GitHub Copilot CLI, VS Code (Copilot), OpenAI Codex and Cursor all read this repository's `.claude-plugin/marketplace.json`. Add the marketplace `MarketSquare/robotframework-plugins` and install `rf-core` plus the technology plugins you need. Updates arrive through the agent.
-- **Python installer** (`robotframework-plugins`): copies the files into each agent's own folders. Use it for OpenCode, Goose and Claude Desktop, which have no plugin marketplace, or wherever you prefer plain files. It can also write the marketplace settings for you (`--mode plugin`).
+- **Python installer** (`robotframework-plugins`): copies the files into each agent's own folders. Use it for OpenCode, Goose, Claude Desktop and Antigravity CLI, which have no plugin marketplace we can use, or wherever you prefer plain files. It can also write the marketplace settings for you (`--mode plugin`).
 
 ### Which plugins
 
@@ -110,14 +117,21 @@ The plugin does not set a default main agent. The three subagents are available 
   "extraKnownMarketplaces": {
     "robotframework-plugins": {
       "source": { "source": "github", "repo": "MarketSquare/robotframework-plugins" }
+    },
+    "robotframework-agent-plugins": {
+      "source": { "source": "github", "repo": "robotcodedev/robotframework-agent-plugins" }
     }
   },
   "enabledPlugins": {
+    "rf-stack@robotframework-plugins": true,
     "rf-core@robotframework-plugins": true,
-    "rf-web@robotframework-plugins": true
+    "rf-web@robotframework-plugins": true,
+    "robotcode@robotframework-agent-plugins": true
   }
 }
 ```
+
+`rf-stack` is for Claude Code: it has no content of its own and makes Claude Code install `rf-core` and the `robotcode` plugin together. The other agents ignore dependencies, so the file also enables `rf-core` and `robotcode` directly. If your organisation blocks the `robotframework-agent-plugins` marketplace, leave out its two entries and `rf-stack`; see [Organisations that restrict marketplaces](#organisations-that-restrict-marketplaces).
 
 Add `"ref"` to the source to pin the marketplace to a release, for example `"ref": "v5.1.0"`, or use `stable` for the latest release. Every plugin and the installer share one version, so a release tag pins all of them together. Older tags still install what they name, but receive no updates: `v1.1.0` to `v3.0.0` are `rf-agentskills` releases, and `<plugin>--v1.0.0` the first separate plugins.
 
@@ -125,11 +139,12 @@ Add `"ref"` to the source to pin the marketplace to a release, for example `"ref
 
 ```bash
 claude plugin marketplace add MarketSquare/robotframework-plugins
-claude plugin install rf-web@robotframework-plugins                  # brings rf-core; --scope user (default) | project | local
-# recommended companion: the robotcode plugin
 claude plugin marketplace add robotcodedev/robotframework-agent-plugins
-claude plugin install robotcode@robotframework-agent-plugins
+claude plugin install rf-stack@robotframework-plugins                # brings rf-core and robotcode; --scope user (default) | project | local
+claude plugin install rf-web@robotframework-plugins
 ```
+
+`rf-stack` depends on `rf-core` and on `robotcode@robotframework-agent-plugins`, so Claude Code installs both. It doesn't add the second marketplace for you: add it first. If you install `rf-stack` without it, `rf-core` still works, `rf-stack` reports the missing dependency, and adding the marketplace later installs it. Without `rf-stack`, install `rf-core` (or a technology plugin, which brings it) and `robotcode@robotframework-agent-plugins` one by one.
 
 In a session, `/plugin marketplace add …` and `/plugin install …` do the same. `--scope project` writes the committed `.claude/settings.json` above. To try the in-tree plugins without a marketplace: `claude --plugin-dir ./plugins/rf-core --plugin-dir ./plugins/rf-web`.
 
@@ -146,7 +161,7 @@ copilot plugin install robotcode@robotframework-agent-plugins
 
 That is user scope. For project scope, commit `.claude/settings.json` (or `.github/copilot/settings.json` with the same keys) and list `rf-core` there too: Copilot CLI loads the plugins in that repository without an install step. Pin a release with its `ref` there.
 
-Copilot CLI passes only a hook's `decision`/`reason` to the model. So the model sees Robot Framework **validation errors** after an edit ("The edit was applied, but …"), but not the advisory context the other agents get: deprecation and formatting warnings, the skill hint on prompts, error hints after `robot` runs, and the session environment report.
+Copilot CLI passes only a hook's `decision`/`reason` to the model. So the model sees Robot Framework **validation errors** after an edit ("The edit was applied, but …"), but not the advisory context the other agents get: deprecation and formatting warnings, the skill hint on prompts, error hints after `robot` runs, and the session environment report. When robotcode is missing, the first `.robot` edit of a session carries that notice instead ("The edit was applied. … was not checked for errors").
 
 #### VS Code (GitHub Copilot)
 
@@ -195,6 +210,22 @@ Codex has no committed project-scope plugin file: every user runs the `codex plu
 #### Cursor
 
 Add the marketplace by its git URL, `https://github.com/MarketSquare/robotframework-plugins` (Customize → Plugins, or `cursor-agent plugin marketplace add …`), install `rf-core` and the technology plugins you need, and choose project or user scope. Cursor keeps marketplaces on your Cursor account. It also imports the plugin when it is installed in Claude Code or enabled in `.claude/settings.json` (Settings → Third-Party Imports). Add `https://github.com/robotcodedev/robotframework-agent-plugins` the same way for the `robotcode` plugin.
+
+#### Antigravity CLI
+
+Antigravity CLI (`agy`, checked with 1.5.0) loads a plugin folder from the workspace's `.agents/plugins/` or from `~/.gemini/config/plugins/`. The installer writes that folder, with the subagents in Antigravity's format:
+
+```bash
+uvx robotframework-plugins install --agent antigravity --plugins rf-core,rf-web                 # project: .agents/plugins/
+uvx robotframework-plugins install --agent antigravity --scope user --plugins rf-core,rf-web    # user: ~/.gemini/config/plugins/
+uvx robotframework-plugins install --agent antigravity --robotcode-source ./robotframework-agent-plugins   # also the robotcode skill (a local clone)
+```
+
+`agy plugin install ./plugins/rf-core` from a checkout loads the skills and hooks too, but skips the three subagents: Antigravity wants their `tools` as a YAML list, and the checkout keeps the Claude format ([antigravity-cli#2069](https://github.com/google-antigravity/antigravity-cli/issues/2069)). What reaches the model:
+- the environment notice at session start, and the skill routing before each prompt (`PreInvocation`);
+- not the validation results after an edit, nor the error hints after a command: Antigravity passes no `PostToolUse` output to the model, and its `PostToolUse` input carries no command output. The Stop-time project check runs.
+
+An administrator can turn plugins off with `pluginControls.pluginsDisabled` (admin settings or Gemini Enterprise plugin controls).
 
 ### Python installer (`robotframework-plugins`)
 
@@ -257,6 +288,33 @@ Agents read project skills from `.claude/skills/` (Claude Code, Copilot), `.agen
 
 Without a ref, agents follow the repository's default branch, `main`. Add `#stable` (or `--ref stable`) unless you want unreleased changes.
 
+### Organisations that restrict marketplaces
+
+Some organisations allow only approved plugin marketplaces. `rf-core` and the technology plugins depend on nothing outside this marketplace, so they install and work wherever this marketplace is allowed. Only `rf-stack` needs `robotframework-agent-plugins`; where that is blocked, `rf-stack` alone reports the missing dependency. Ways to get the robotcode plugin or skill, best first:
+
+1. **Allow the upstream marketplace.** Add `robotcodedev/robotframework-agent-plugins` to the allowlist, then install `rf-stack` as above.
+2. **Mirror it internally.** Clone `robotcodedev/robotframework-agent-plugins` to an internal git host with its `robotcode--v<version>` tags. Keep the marketplace name `robotframework-agent-plugins` in its `marketplace.json`, register it with `extraKnownMarketplaces`, and allow it by host or path pattern. A same-named mirror satisfies `rf-stack`'s dependency (checked with Claude Code 2.1.331, `tests/live/claude_dependency.sh`).
+3. **Install the skill as plain files.** Install `rf-core` and the technology plugins, then add the robotcode skill folder from a pinned tag. Claude Code's marketplace allowlist doesn't apply to plain skills:
+   ```bash
+   git clone --depth 1 --branch robotcode--v2.8.0 https://github.com/robotcodedev/robotframework-agent-plugins   # or your mirror
+   uvx robotframework-plugins install --agent <agent> --robotcode-source ./robotframework-agent-plugins
+   # or by hand: cp -r robotframework-agent-plugins/plugins/robotcode/skills/robotcode ~/.claude/skills/
+   ```
+4. **VS Code:** the RobotCode extension bundles the plugin for Copilot Chat, so nothing else is needed.
+5. **`rf-core` alone.** Its skills spell out every robotcode command they use, so they work without the robotcode skill.
+
+Where the admin setting lives, per agent:
+
+| Agent | Setting |
+|---|---|
+| Claude Code | managed settings: `strictKnownMarketplaces`, `blockedMarketplaces`, `extraKnownMarketplaces` |
+| Copilot CLI | enterprise managed settings (`.github-private`, `copilot/managed-settings.json`): `strictKnownMarketplaces`, `extraKnownMarketplaces` |
+| Codex | `requirements.toml`: `[marketplaces]` with `restrict_to_allowed_sources = true` and allowed sources |
+| Antigravity CLI | admin settings: `pluginControls.pluginsDisabled`, `pluginControls.marketplaceDisabled` |
+| OpenCode | managed config `policies`: `plugin.use`, `skill.use` |
+
+The robotcode CLI itself is a Python package (`robotcode[all]`); install it from your package index or mirror as described in [Prerequisites](#prerequisites).
+
 ## Trust tiers
 
 Every plugin has a tier, shown in the catalogue above.
@@ -299,8 +357,20 @@ The installer, hooks and scripts send nothing anywhere. The installer only touch
 
 - **Post-save validation**: Checks every written `.robot`/`.resource` file with `robotcode analyze code` (project environment first): syntax, argument and import errors are fed back to the agent; unknown keywords and variables are reported, and block only if still unresolved when the agent finishes; Robocop adds advice: deprecated syntax (`[Return]`, `Run Keyword If`, `Force Tags`, …) is reported as a **non-blocking warning** (`RF_AGENTSKILLS_DEPRECATION_CHECK=warn|off`); an opt-in per-file dry run (`RF_AGENTSKILLS_FILE_DRYRUN=1`). See `plugins/rf-core/hooks/README.md`.
 - **Skill routing**: Routes RF-related prompts to the appropriate skill (short routing text, ≤ 450 characters)
-- **Environment check**: Checks for Robot Framework, robotcode (≥ 2.8) and the RF packages at session start (install advice via rf-setup)
+- **Environment check**: Checks for Robot Framework, robotcode (≥ 2.8 with the `[all]` extras) and the RF packages at session start. When robotcode is missing or incomplete, the agent gets a short notice with the install command for your project's tool (uv, Poetry, PDM, Hatch or pip), and is told to ask you before installing.
 - **Test reminder**: Reminds you to run tests when the session ends
+
+What reaches the model differs per agent. Each hook writes the shape the calling agent reads (checked live on the versions named):
+
+| Agent (version checked) | Environment notice at session start | Context after edits and commands (hints, advice) | Validation errors |
+|---|---|---|---|
+| Claude Code (2.1.331) | yes | yes | yes |
+| Codex (0.162.1) | yes, after you trust the hooks once with `/hooks` | yes | yes |
+| Copilot CLI (1.0.91) | no; the notice comes once with the first `.robot` edit instead | no | yes |
+| VS Code Copilot (1.142) | not checked | Local harness: at the end of the reply | yes |
+| Cursor | not checked (it reads `additional_context`, per its docs) | not checked | not checked |
+| OpenCode (1.15.12) | yes, appended to the first tool output | yes | yes |
+| Antigravity CLI (1.5.0) | yes | prompt routing yes; after edits and commands no | no |
 
 ## Prerequisites
 
@@ -311,8 +381,12 @@ The installer, hooks and scripts send nothing anywhere. The installer only touch
   ```bash
   uv add --dev "robotcode[all]>=2.8"                 # uv
   poetry add --group dev "robotcode[all]>=2.8"       # Poetry
-  pip install "robotcode[all]>=2.8"                  # venv + pip (venv active)
+  pdm add -dG dev "robotcode[all]>=2.8"              # PDM
+  pip install "robotcode[all]>=2.8"                  # venv + pip (venv active; add it to requirements-dev.txt)
+  uv pip install --python .venv "robotcode[all]>=2.8"   # a venv made with `uv venv` (it has no pip)
   ```
+
+  With Hatch, add `robotcode[all]>=2.8` to the dependencies of the environment that runs the tests. When robotcode is missing or lacks an extra, the session check gives the agent the command for your project's tool, and tells it to ask you before installing.
 
   Why `[all]`: the base package only has `config` and `profiles`; the skills need the `runner` (`robot`, `discover`, `results`), `analyze` and `repl` (`doc`, `robot-debug`) extras, and the hooks need Robocop, which only `[all]` brings in as well. A CI job that only runs tests can use `robotcode[runner]`.
 - **Recommended:** the `robotcode` plugin (`robotcode@robotframework-agent-plugins`) next to these plugins. It owns running, discovery, keyword documentation, result analysis, static analysis, `robot.toml` configuration, the REPL and the debugger; these plugins own Robot Framework syntax, Python keyword libraries, the test-library skills, environment setup, the validation hooks and the design, diagnosis and migration subagents.

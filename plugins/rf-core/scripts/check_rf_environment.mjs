@@ -1,30 +1,36 @@
 #!/usr/bin/env node
 // check_rf_environment.mjs — Check the Robot Framework environment at session start.
 //
-// Called by the SessionStart hook. Writes a diagnostic summary to stderr so the
-// agent sees the environment state. Always exits 0 (informational only — never
-// blocks session start).
+// Called by the SessionStart hook. Writes the full diagnostic summary to stderr
+// for the person, and a short notice for the model to stdout in the calling
+// agent's shape (_hook_output.mjs) when robotcode is not ready: agents never show
+// stderr of a hook that exits 0 to the model. Always exits 0 (informational only,
+// never blocks session start).
 //
 // Interpreter resolution is shared with the validation hooks (_python_env.mjs):
 // VIRTUAL_ENV -> <cwd>/.venv -> python_runtime.json -> python3/python. The
 // SessionStart event's `cwd` selects the project (process cwd when it has none);
-// a missing, empty or malformed event produces no output. Install advice follows the rf-setup skill (project environment,
-// `uv add …`); it never recommends `pip install`, and leaves library post-install steps to
-// the library's own skill.
+// a missing, empty or malformed event produces no output. Install advice follows the rf-setup skill and the
+// project's package manager (_install_advice.mjs: uv, Poetry, PDM, Hatch, or pip into
+// the project venv); it never recommends uvx/pipx, and leaves library post-install
+// steps to the library's own skill.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   PROBE_TIMEOUT_MS,
+  ROBOTCODE_MIN,
   findInterpreterWith,
-  findRobotcode,
   firstPython,
   projectRoot,
+  robotcodeReadiness,
   spawnOptions,
-  versionAtLeast,
 } from "./_python_env.mjs";
+import { emitContext } from "./_hook_output.mjs";
+import { installAdviceText, robotcodeNotice, robotcodeProblem } from "./_install_advice.mjs";
 
-const ROBOTCODE_MIN = "2.8";
+const NOTICE_MAX = 600; // characters of model-facing text
 const MARKETPLACE = "robotframework-plugins";
 
 // Libraries a technology plugin covers (detection signals only; the install
@@ -61,6 +67,24 @@ function installCommand(plugin) {
   if (root.includes("/.codex/")) return `codex plugin add ${plugin}@${MARKETPLACE}`;
   if (root.includes("/.claude/plugins/")) return `/plugin install ${plugin}@${MARKETPLACE}`;
   return "uvx robotframework-plugins install (adds the plugins for the libraries the project declares)";
+}
+
+// Whether the RobotCode project's robotcode plugin or skill is installed for some
+// agent: a sibling marketplace in the plugin cache, or a plain skill folder.
+// Best effort; unknown = no.
+function companionPresent(cwd) {
+  const home = homedir();
+  const root = process.env.CLAUDE_PLUGIN_ROOT ?? process.env.PLUGIN_ROOT ?? "";
+  const candidates = [
+    root && join(root, "..", "..", "..", "robotframework-agent-plugins", "robotcode"),
+    join(home, ".claude", "plugins", "cache", "robotframework-agent-plugins", "robotcode"),
+    join(home, ".codex", "plugins", "cache", "robotframework-agent-plugins", "robotcode"),
+    join(home, ".gemini", "config", "plugins", "robotcode"),
+    ...[".claude", ".agents", ".opencode", ".github", ".cursor"].map((d) => join(cwd, d, "skills", "robotcode")),
+    ...[[".claude", "skills"], [".agents", "skills"], [".config", "opencode", "skills"], [".copilot", "skills"],
+      [".gemini", "config", "skills"], [".cursor", "skills"]].map((parts) => join(home, ...parts, "robotcode")),
+  ].filter(Boolean);
+  return candidates.some((p) => existsSync(p));
 }
 
 // Missing, empty or malformed event -> no output (the hook never blocks).
@@ -111,23 +135,32 @@ process.stderr.write(`  Robot Framework version: ${rfVersion}\n`);
 if (py) process.stderr.write(`  Interpreter: ${py}\n`);
 
 process.stderr.write("\nrobotcode (required by rf-core):\n");
-const rc = findRobotcode(cwd, { withVersion: true });
-const rcOk = rc !== null && versionAtLeast(rc.version, ROBOTCODE_MIN);
+const readiness = robotcodeReadiness(cwd, py);
+const rcOk = readiness.state === "ready";
+const installCmd = installAdviceText(cwd);
+const companion = companionPresent(cwd);
 check(rcOk, `robotcode[all]>=${ROBOTCODE_MIN}`);
 if (rcOk) {
-  process.stderr.write(`  robotcode ${rc.version}: available (${rc.exe}); errors are checked on every .robot/.resource edit\n`);
-} else {
   process.stderr.write(
-    (rc
-      ? `  robotcode ${rc.version ?? "(unknown version)"} is older than ${ROBOTCODE_MIN} (robotcode doc needs ${ROBOTCODE_MIN}): `
-      : "  robotcode: not installed — ") +
+    `  robotcode ${readiness.version ?? ""}: ready (${readiness.exe ?? "project environment"}); ` +
+      "errors are checked on every .robot/.resource edit\n",
+  );
+} else {
+  const problem = robotcodeProblem(readiness);
+  process.stderr.write(
+    `  ${readiness.state === "missing" ? "robotcode: not installed" : problem} — ` +
       "keyword lookup (robotcode doc), result analysis (robotcode results) and the error check on edit " +
-      "need it. Install it into the project environment: uv add --dev \"robotcode[all]>=2.8\" " +
-      "(see the rf-setup skill). Recommended companion plugin: robotcode@robotframework-agent-plugins.\n",
+      `need robotcode[all]>=${ROBOTCODE_MIN}. Install it into the project environment: ${installCmd} ` +
+      "(see the rf-setup skill).\n",
   );
 }
-const robocopOk = check(pythonImportExists(py, "robocop") ||
-  findInterpreterWith("robocop", cwd) !== null, "robotframework-robocop");
+process.stderr.write(
+  companion
+    ? "  robotcode plugin: installed (robotcode@robotframework-agent-plugins)\n"
+    : "  Recommended companion plugin: robotcode@robotframework-agent-plugins (teaches the agent the robotcode CLI)\n",
+);
+const robocopOk = check(readiness.robocop ?? (pythonImportExists(py, "robocop") ||
+  findInterpreterWith("robocop", cwd) !== null), "robotframework-robocop");
 process.stderr.write(
   robocopOk
     ? "  Robocop: available (deprecation and formatting advice on edit)\n"
@@ -167,8 +200,8 @@ if (missing.length) {
     "\nInstall only what the project needs, into the project environment. " +
       "See the rf-setup skill for the full steps (uv, venv, poetry):\n",
   );
-  process.stderr.write("  uv add robotframework                        # core\n");
-  process.stderr.write("  uv add --dev \"robotcode[all]>=2.8\"         # required: robotcode CLI + Robocop\n");
+  if (!rfOk) process.stderr.write("  uv add robotframework                        # core\n");
+  if (!rcOk || !robocopOk) process.stderr.write(`  ${installCmd}   # required: robotcode CLI + Robocop\n`);
   process.stderr.write(
     "  Test libraries: the library's own skill gives its install steps " +
       "(plugins rf-web, rf-api, rf-mobile, rf-desktop).\n",
@@ -177,5 +210,10 @@ if (missing.length) {
   process.stderr.write("All checked packages are installed.\n");
 }
 process.stderr.write("=== End Environment Check ===\n");
+
+// Model-facing notice: only in a Robot Framework environment, only when robotcode is not ready.
+if (rfOk && !rcOk) {
+  emitContext(event, "SessionStart", robotcodeNotice(readiness, cwd, { companion: !companion, max: NOTICE_MAX }));
+}
 
 process.exit(0);

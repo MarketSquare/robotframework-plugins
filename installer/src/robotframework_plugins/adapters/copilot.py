@@ -26,12 +26,21 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._base import InstallOptions, InstallPlan, marketplace_settings_merges, old_marketplace_note, upgrade_plugins
+from ._base import (
+    InstallOptions,
+    InstallPlan,
+    marketplace_settings_merges,
+    old_marketplace_note,
+    robotcode_settings_merges,
+    upgrade_plugins,
+)
 from .claude_code import ClaudeCodeAdapter
 
 
 @dataclass
 class CopilotAdapter(ClaudeCodeAdapter):
+    # Copilot CLI doesn't install dependencies: enable robotcode itself, not rf-stack.
+    enables_stack = False
     name: str = "copilot"
     pretty: str = "GitHub Copilot (VS Code)"
     # VS Code does not document ${CLAUDE_SKILL_DIR} substitution.
@@ -82,6 +91,8 @@ class CopilotAdapter(ClaudeCodeAdapter):
         if migrated:
             notes = (*notes, migrated)
         return InstallPlan(
-            merges=(*base.merges, *marketplace_settings_merges(copilot_settings, opts.ref, upgrade_plugins(copilot_settings, opts))),
+            merges=(*base.merges,
+                    *marketplace_settings_merges(copilot_settings, opts.ref, upgrade_plugins(copilot_settings, opts)),
+                    *robotcode_settings_merges(copilot_settings, opts, stack=False)),
             notes=notes,
         )

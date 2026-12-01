@@ -1,6 +1,6 @@
 # PlatynUI.BareMetal — Keyword Reference
 
-Complete keyword surface of `Library    PlatynUI.BareMetal` (verified against `robotframework-PlatynUI==0.12.0.dev330`, library version `0.12.0-dev.330`, scope `SUITE`, doc format `ROBOT`). **24 keywords, all documented.**
+Complete keyword surface of `Library    PlatynUI.BareMetal` (verified against `robotframework-PlatynUI==0.14.0.dev26`, library version `0.14.0-dev.26`, scope `SUITE`, doc format `ROBOT`). **32 keywords, all documented**; `Get Attribute` is a deprecated alias of `Get Attribute Value`.
 
 > The high-level `PlatynUI` library is a placeholder (`Dummy Keyword` only). Use `BareMetal`.
 
@@ -20,7 +20,7 @@ All import args are keyword-only and optional.
 ## Element references
 
 Most keywords take a `descriptor: UiNodeDescriptor` — pass either:
-- a **PlatynUI XPath string** (e.g. `//control:Button[@Name="OK"]`) — auto-converted, lazily resolved with retry (~30 s) until the node appears or `ElementNotFoundError` is raised, or
+- a **PlatynUI XPath string** (e.g. `//control:Button[@Name="OK"]`) — auto-converted, lazily resolved with retry (default 30 s, see `Set Query Settings`) until the node appears or `ElementNotFoundError` is raised, or
 - a **`UiNode`** captured from `Query ... only_first=${True}`.
 
 Where the signature shows `descriptor: ... | None`, passing `${None}` means "no element" (act on raw coordinates, or type into whatever currently has focus).
@@ -30,7 +30,19 @@ Where the signature shows `descriptor: ... | None`, passing `${None}` means "no 
 | Keyword | Arguments | Returns | Notes |
 |---------|-----------|---------|-------|
 | `Query` | `expression: str`, `root: UiNode \| None = None`, `only_first: bool = False` | node / list / value | Evaluate an XPath expression. `only_first=${True}` → first `UiNode` or `${None}`. Value expressions (`count(...)`) return the computed value. Read-only. |
-| `Set Root` | `descriptor: UiNodeDescriptor \| None` | previous root | Scope subsequent queries to a subtree. `${None}` resets to the desktop. |
+| `Set Root` | `descriptor: UiNodeDescriptor \| None`, `scope='LOCAL'` | previous root | Scope subsequent *relative* selectors (`.//`, `./`) to a subtree; absolute ones (`//`) still start at the desktop. `${None}` resets to the desktop. `scope` is `LOCAL`/`TEST`/`TASK`/`SUITE`/`SUITES`/`GLOBAL`. |
+| `Set Query Settings` | `overrides: dict \| None = None`, `scope='LOCAL'` | previous settings | Change how keywords wait: `timeout` (s, default 30), `retry_interval` (s, default 0.1), `ignore_exceptions` (default `False`). Name only the fields to change. Single calls take `query_overrides=` instead. |
+
+## Waiting
+
+All take the keyword-only `query_overrides=` dict.
+
+| Keyword | Arguments | Returns | Notes |
+|---------|-----------|---------|-------|
+| `Wait Until Exists` | `descriptor` | element | Wait until the selector resolves. The explicit form of the wait every action keyword does. |
+| `Wait Until Gone` | `descriptor` | — | Wait until the selector matches nothing, or a captured element is no longer valid. Raises `ElementStillPresentError` on timeout. |
+| `Wait Until Attribute Value` | `descriptor`, `attribute_name`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None` | value | Poll an attribute until the assertion holds (e.g. a button becomes enabled). |
+| `Wait Until Query` | `expression`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None`, `*`, `root=None` | result | Poll an XPath result until the assertion holds (default: truthy), e.g. a row count. |
 
 ## Pointer / mouse
 
@@ -43,6 +55,8 @@ Shared optional args (keyword-only `*`): `button: PointerButtonLike = LEFT` (`LE
 | `Pointer Press` | same as Pointer Click | Press (and hold) a mouse button. |
 | `Pointer Release` | same as Pointer Click | Release a mouse button at current or specified coordinates. |
 | `Pointer Move To` | `descriptor=None`, `*`, `x=None`, `y=None`, `overrides=None`, `activate=None` | Move the pointer (no `button`). |
+| `Pointer Scroll` | `descriptor=None`, `*`, `direction='DOWN'`, `ticks: int = 1`, `x=None`, `y=None`, `overrides=None`, `activate=None` | Turn the wheel over an element, at coordinates, or where the pointer is (`UP`/`DOWN`/`LEFT`/`RIGHT`, one tick = one notch). |
+| `Get Element At Point` | `x: float`, `y: float` | Element under a screen point, or `${None}`. Does not wait. |
 | `Get Pointer Position` | `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None` | Current pointer position (assertable). |
 
 ## Keyboard
@@ -61,9 +75,10 @@ Shared optional args (keyword-only `*`): `button: PointerButtonLike = LEFT` (`LE
 |---------|-----------|-----------|
 | `Focus` | `descriptor: UiNodeDescriptor` | Set input focus to the element (brings to front + focuses). |
 | `Bring To Front` | `descriptor: UiNodeDescriptor` | Bring the node to the front (no focus). |
-| `Get Attribute` | `descriptor`, `attribute_name: str`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None` | Read an attribute (assertable). `ns:Name` selects a namespace. |
+| `Get Attribute Value` | `descriptor`, `attribute_name: str`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None`, `*`, `query_overrides=None` | Read an attribute (assertable), typed (`IsEnabled` → bool, `Bounds` → `Rect`). Name without `@`; `app:`/`native:` prefixes select a namespace. |
+| `Get Attribute` | same | **Deprecated** alias of `Get Attribute Value`, removed before 1.0. Don't use it. |
 
-`Get Attribute` is **assertable** — `Get Attribute  //control:Button[@Name="OK"]  Name  ==  OK`. Typed/structured attributes expose component aliases (`Bounds.X`, `Bounds.Width`, `ActivationPoint.Y`).
+`Get Attribute Value` is **assertable** — `Get Attribute Value  //control:Button[@Name="OK"]  Name  ==  OK`. Typed/structured attributes expose component aliases (`Bounds.X`, `Bounds.Width`, `ActivationPoint.Y`).
 
 ## Window surface
 
@@ -91,7 +106,6 @@ All take `descriptor: UiNodeDescriptor` and require a window node (else `Pattern
 ## Not present (know the gaps)
 
 - **No application launch/attach keyword** — launch with `Library Process` (`Start Process    calc.exe`) and locate via `app:Application[...]`.
-- **No explicit wait/retry keyword** — resolution waits automatically (~30 s). There is no runtime keyword to change that timeout.
 - **No semantic action keywords** (`Activate`, `Select`, `Set Value`, `Check`) — these are the *intended direction* of the high-level library, not shipped. Compose `Pointer Click` / `Keyboard Type` / `Query` instead. See `status-and-migration.md`.
 
 ## Types referenced

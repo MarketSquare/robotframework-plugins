@@ -10,7 +10,7 @@ import pytest
 
 from robotframework_plugins.cli import main
 
-AGENTS = ("claude-code", "copilot", "codex", "cursor", "goose", "opencode", "claude-desktop")
+AGENTS = ("claude-code", "copilot", "codex", "cursor", "goose", "opencode", "claude-desktop", "antigravity")
 
 
 class NetworkCall(AssertionError):

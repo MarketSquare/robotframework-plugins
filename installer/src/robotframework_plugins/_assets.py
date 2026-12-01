@@ -36,6 +36,19 @@ def asset_root_traversable(plugin: str = DEFAULT_PLUGIN):
     return bundle_root_traversable().joinpath("plugins", plugin)
 
 
+#: Plugin-shaped trees from outside the bundle, by name, for one install run
+#: (the robotcode skill copied with --robotcode-source; design D7).
+_EXTERNAL_TREES: dict[str, Path] = {}
+
+
+def register_external_tree(name: str, root: Path | None) -> None:
+    """Make ``asset_root_path(name)`` yield ``root`` (``None`` removes it)."""
+    if root is None:
+        _EXTERNAL_TREES.pop(name, None)
+    else:
+        _EXTERNAL_TREES[name] = root
+
+
 @contextmanager
 def asset_root_path(plugin: str = DEFAULT_PLUGIN) -> Iterator[Path]:
     """Yield one bundled plugin tree as a real ``Path``.
@@ -43,7 +56,11 @@ def asset_root_path(plugin: str = DEFAULT_PLUGIN) -> Iterator[Path]:
     ``importlib.resources.as_file`` extracts the resource into a
     temporary directory if it lives inside a zip / wheel; for normal
     on-disk installs (the common case) it returns the path directly.
+    A tree registered with :func:`register_external_tree` wins.
     """
+    if plugin in _EXTERNAL_TREES:
+        yield _EXTERNAL_TREES[plugin]
+        return
     with as_file(asset_root_traversable(plugin)) as p:
         yield Path(p)
 

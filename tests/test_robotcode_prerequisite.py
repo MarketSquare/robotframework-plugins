@@ -76,16 +76,67 @@ def _keys(node: object) -> set[str]:
     return set()
 
 
-def test_manifests_declare_no_plugin_dependency() -> None:
+EXTERNAL = "robotcode@robotframework-agent-plugins"
+
+
+def test_manifests_checked() -> None:
+    """robotcode-prerequisite "Manifests checked": the only entry naming another marketplace is
+    robotcode@robotframework-agent-plugins in rf-stack, and the marketplace allowlist names only it."""
     manifests = _manifests()
     assert any(p.name == "marketplace.json" for p in manifests)
     assert any(p.name == "plugin.json" for p in manifests)
     ours = {p.parent.parent.name for p in ROOT.glob("plugins/*/.claude-plugin/plugin.json")}
+    external = []
     for path in manifests:
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert "allowCrossMarketplaceDependenciesOn" not in _keys(data), path
-        # split-rf-agentskills: dependencies only inside this marketplace, by bare name.
+        if path == ROOT / ".claude-plugin" / "marketplace.json":
+            assert data["allowCrossMarketplaceDependenciesOn"] == ["robotframework-agent-plugins"], path
+        else:
+            assert "allowCrossMarketplaceDependenciesOn" not in _keys(data), path
         for dep in data.get("dependencies", []) if path.name == "plugin.json" else []:
-            name = dep if isinstance(dep, str) else dep["name"]
-            assert isinstance(dep, str) or "marketplace" not in dep, (path, dep)
-            assert "@" not in name and "robotcode" not in name and name in ours, (path, dep)
+            assert isinstance(dep, str), (path, dep)  # bare strings: no marketplace key, no version range
+            if "@" in dep:
+                external.append((path.relative_to(ROOT).as_posix(), dep))
+            else:
+                assert dep in ours, (path, dep)
+    assert external == [("plugins/rf-stack/.claude-plugin/plugin.json", EXTERNAL)]
+
+
+def test_rf_core_and_technology_plugins_stay_free_of_robotcode() -> None:
+    """companion-plugin-dependency: a blocked upstream marketplace must not disable them."""
+    for path in ROOT.glob("plugins/*/.claude-plugin/plugin.json"):
+        if path.parent.parent.name == "rf-stack":
+            continue
+        deps = json.loads(path.read_text(encoding="utf-8")).get("dependencies", [])
+        assert all("@" not in str(d) and "robotcode" not in str(d) for d in deps), path
+
+
+def _section(text: str, heading: str) -> str:
+    return text.split(heading, 1)[1].split("\n#", 1)[0]
+
+
+def test_readme_claude_code_block() -> None:
+    """agent-plugin-marketplace "Claude Code block": both marketplaces, then rf-stack, in order."""
+    block = _section((ROOT / "README.md").read_text(encoding="utf-8"), "#### Claude Code")
+    order = [block.index("claude plugin marketplace add MarketSquare/robotframework-plugins"),
+             block.index("claude plugin marketplace add robotcodedev/robotframework-agent-plugins"),
+             block.index("claude plugin install rf-stack@robotframework-plugins")]
+    assert order == sorted(order)
+
+
+def test_readme_project_settings_example() -> None:
+    """agent-plugin-marketplace "Project settings example"."""
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    snippet = text.split("**Project scope for your team.**", 1)[1].split("```json", 1)[1].split("```", 1)[0]
+    data = json.loads(snippet)
+    assert set(data["extraKnownMarketplaces"]) == {"robotframework-plugins", "robotframework-agent-plugins"}
+    for plugin in ("rf-stack@robotframework-plugins", "robotcode@robotframework-agent-plugins"):
+        assert data["enabledPlugins"][plugin] is True
+
+
+def test_readme_restricted_marketplace_routes() -> None:
+    """companion-plugin-dependency: the five routes and the admin setting per agent."""
+    section = _section((ROOT / "README.md").read_text(encoding="utf-8"), "### Organisations that restrict marketplaces")
+    for needle in ("Allow the upstream marketplace", "Mirror it internally", "plain files", "RobotCode extension",
+                   "`rf-core` alone", "strictKnownMarketplaces", "requirements.toml", "pluginControls", "policies"):
+        assert needle in section, needle

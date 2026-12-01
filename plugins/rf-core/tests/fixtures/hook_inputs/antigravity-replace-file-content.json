@@ -1,0 +1,1 @@
+{"conversationId": "c1", "cwd": "/work/proj", "hookEventName": "PostToolUse", "toolCall": {"args": {"TargetFile": "/work/proj/resources/b.resource"}, "id": "call_2", "name": "replace_file_content"}}

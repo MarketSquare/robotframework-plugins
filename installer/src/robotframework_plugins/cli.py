@@ -26,19 +26,24 @@ Subcommands implemented:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import subprocess
 import sys
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Sequence
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
-from . import __version__, _assets, detect as _detect, manifest as _m
+from . import __version__, _assets, _robotcode_env, _robotcode_skill, detect as _detect, manifest as _m
 from .adapters import ALL_ADAPTERS, all_names, by_name
 from .adapters._base import (
+    ROBOTCODE_PLUGIN_TAG,
     Adapter,
     ConfigMergeOp,
     InstallOptions,
@@ -98,6 +103,20 @@ def _build_parser() -> argparse.ArgumentParser:
              "scope); agents without a marketplace fall back to files.",
     )
     sp.add_argument("--ref", help="With --mode plugin: pin the marketplace to this git tag/branch.")
+    sp.add_argument(
+        "--no-robotcode",
+        action="store_true",
+        help="Leave out the RobotCode project's robotcode plugin or skill (by default plugin mode "
+             "registers its marketplace and enables it next to these plugins).",
+    )
+    sp.add_argument(
+        "--robotcode-source",
+        metavar="SOURCE",
+        help="Where the robotcode plugin or skill comes from: a local folder (a clone or a mirror "
+             "checkout), a git URL of an internal mirror, or 'github'. Plugin mode registers that "
+             "marketplace; file mode copies the robotcode skill from it (only with this flag: the "
+             "git URL and 'github' download it).",
+    )
     sp.add_argument(
         "--plugins",
         metavar="NAMES",
@@ -166,6 +185,8 @@ def _opts_from_args(args: argparse.Namespace) -> InstallOptions:
         force=getattr(args, "force", False),
         mode=getattr(args, "mode", "files") or "files",
         ref=getattr(args, "ref", None),
+        robotcode=not getattr(args, "no_robotcode", False),
+        robotcode_source=getattr(args, "robotcode_source", None),
     )
 
 
@@ -502,6 +523,54 @@ def cmd_install(args: argparse.Namespace) -> int:
 
     opts = replace(_opts_from_args(args), plugins=tuple(plugins), plugin=plugins[0], plugins_explicit=explicit)
     file_plugins = tuple(plugins)
+    with contextlib.ExitStack() as stack:
+        skill_tree = _robotcode_skill_tree(opts, selection, stack)
+        if skill_tree is _SKILL_FAILED:
+            return 1
+        if skill_tree is not None:
+            file_plugins = (*file_plugins, _robotcode_skill.PLUGIN_NAME)
+        return _install_agents(args, opts, selection, file_plugins)
+
+
+_SKILL_FAILED = Path("/nonexistent/robotcode-skill-failed")
+
+
+def _robotcode_skill_tree(opts: InstallOptions, selection: list[str], stack: contextlib.ExitStack) -> Path | None:
+    """The robotcode skill tree for file-mode installs, from --robotcode-source (design D7).
+
+    Without the flag nothing is fetched (file mode stays offline); a note says how
+    to add the skill. ``_SKILL_FAILED`` when the named source can't be used.
+    """
+    if not opts.robotcode or (opts.ref and opts.mode != "plugin"):
+        return None  # --no-robotcode; or the --ref error that _install_agents reports
+    # Agents that get files: all in file mode; in plugin mode those without a marketplace.
+    classes = [by_name(n) for n in selection]
+    files_agents = [c for c in classes if c is not None and (opts.mode == "files" or c().plugin_plan(opts) is None)]
+    if not files_agents:
+        return None
+    if not opts.robotcode_source:
+        console.print(
+            "[dim]robotcode skill:[/dim] not copied (file mode makes no network call). To add the "
+            "RobotCode project's robotcode skill, pass --robotcode-source with a clone or mirror "
+            "folder, a mirror's git URL, or 'github':\n    "
+            + "\n    ".join(_robotcode_skill.manual_commands())
+        )
+        return None
+    tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="rf-robotcode-skill-")))
+    try:
+        tree = _robotcode_skill.fetch(opts.robotcode_source, tmp / "tree")
+    except (_robotcode_skill.SkillSourceError, OSError, subprocess.SubprocessError) as exc:
+        err_console.print(f"[red]error:[/red] robotcode skill from {escape(repr(opts.robotcode_source))}: {escape(str(exc))}")
+        return _SKILL_FAILED
+    _assets.register_external_tree(_robotcode_skill.PLUGIN_NAME, tree)
+    stack.callback(_assets.register_external_tree, _robotcode_skill.PLUGIN_NAME, None)
+    console.print(f"[dim]robotcode skill:[/dim] copied from {opts.robotcode_source} "
+                  f"({ROBOTCODE_PLUGIN_TAG} for remote sources)")
+    return tree
+
+
+def _install_agents(args: argparse.Namespace, opts: InstallOptions, selection: list[str],
+                    file_plugins: tuple[str, ...]) -> int:
     if opts.ref and opts.mode != "plugin":
         err_console.print("[red]error:[/red] --ref needs --mode plugin")
         return 2
@@ -531,7 +600,18 @@ def cmd_install(args: argparse.Namespace) -> int:
         rc |= _execute_plan(adapter, plan, agent_opts, manifest_path)
         if agent_opts.mode == "plugin":
             rc |= _run_plugin_commands(adapter, agent_opts, run=bool(getattr(args, "yes", False)))
+    if not opts.dry_run and opts.scope == "project":
+        _report_robotcode(opts.project_dir or Path.cwd())
     return rc
+
+
+def _report_robotcode(project: Path) -> None:
+    """After a project install: is robotcode[all] ready there? The installer never installs it."""
+    state, line = _robotcode_env.summary(project)
+    if state.state == "ready":
+        console.print(f"[dim]robotcode:[/dim] {escape(line)}")
+    else:
+        console.print(f"[yellow]robotcode:[/yellow] {escape(line)}")
 
 
 def _plan_plugins(adapter: Adapter, opts: InstallOptions) -> InstallPlan:
@@ -879,7 +959,15 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
             adapter.pretty,
         )
 
-    # 4. Legacy skill directories from pre-2.0 bundles that we do not own.
+    # 4. robotcode in the project environment (the plugins need robotcode[all]>=2.8).
+    state, line = _robotcode_env.summary(Path.cwd())
+    table.add_row(
+        "robotcode (project)",
+        "[green]ok[/green]" if state.state == "ready" else "[yellow]warn[/yellow]",
+        escape(line),  # "robotcode[all]" is not Rich markup
+    )
+
+    # 5. Legacy skill directories from pre-2.0 bundles that we do not own.
     legacy = find_legacy_skill_dirs()
     table.add_row(
         "legacy skill dirs",
@@ -1018,6 +1106,11 @@ def _partition_previous(
     carried: list[_m.FileEntry] = []
     for entry in previous.files:
         if entry.path in new_paths:
+            continue
+        # The robotcode skill, copied by an earlier run with --robotcode-source: a run
+        # that doesn't copy it again keeps it (uninstall still removes it).
+        if entry.plugin == _robotcode_skill.PLUGIN_NAME and _robotcode_skill.PLUGIN_NAME not in opts.plugins:
+            carried.append(entry)
             continue
         if _m.entry_category(entry) in in_scope or _is_retired_file(entry, previous.agent):
             stale.append(entry)

@@ -1,0 +1,20 @@
+{
+  "name": "rf-stack",
+  "version": "5.1.0",
+  "description": "Claude Code only: installs rf-core together with the RobotCode project's robotcode plugin. Needs the robotframework-agent-plugins marketplace; if your organisation blocks it, install rf-core instead.",
+  "author": {
+    "name": "manykarim",
+    "email": "manykarim@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/MarketSquare/robotframework-plugins",
+  "repository": "https://github.com/MarketSquare/robotframework-plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "robotframework",
+    "robotcode"
+  ],
+  "dependencies": [
+    "rf-core",
+    "robotcode@robotframework-agent-plugins"
+  ]
+}

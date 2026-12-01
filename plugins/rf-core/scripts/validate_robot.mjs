@@ -59,7 +59,12 @@
 // touches several .robot/.resource files is validated file by file. Tools: see
 // _python_env.mjs (VIRTUAL_ENV -> <cwd>/.venv -> python_runtime.json -> PATH);
 // robotcode, Robocop and Robot Framework are each optional — a missing tool
-// makes its tier a silent no-op.
+// makes its tier a no-op. The one exception: when the robotcode tier can't run
+// because robotcode is missing, older than 2.8 or lacks its `analyze` extra, the
+// agent is told once per session that the edit was not checked, with the install
+// command (rf-validation-hooks, "A disabled error check is announced once").
+// Copilot CLI passes only `decision`/`reason` to the model, so it gets the notice
+// that way, worded as information; the other agents get it as context.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -68,7 +73,9 @@ import { basename, dirname, join, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readHookInput } from "./_hook_input.mjs";
 import { recordResult } from "./_pending_errors.mjs";
-import { findInterpreterWith, findRobotcode, projectRoot, spawnOptions } from "./_python_env.mjs";
+import { findInterpreterWith, findRobotcode, projectRoot, robotcodeReadiness, spawnOptions } from "./_python_env.mjs";
+import { detectAgent, emitContext } from "./_hook_output.mjs";
+import { robotcodeNotice } from "./_install_advice.mjs";
 
 // Child processes still running; killed when the hook exits early.
 const running = new Set();
@@ -113,6 +120,21 @@ if (!robotFiles.length) process.exit(0);
 if (robotFiles.length > 1) validateEach(robotFiles);
 const filePath = robotFiles[0];
 
+/**
+ * Write advisory text (never blocking) for the calling agent. Copilot CLI reads only
+ * `decision`/`reason`, so there the robotcode notice (and any advisory text with it)
+ * goes out that way, starting with "The edit was applied." so the agent keeps the edit.
+ */
+function emitAdvisory(parts, { copilotNotice = "" } = {}) {
+  const text = parts.filter(Boolean).join("\n\n");
+  if (copilotNotice && detectAgent(event) === "copilot") {
+    const reason = [copilotNotice, ...parts.filter((p) => p && p !== copilotNotice)].join("\n\n");
+    process.stdout.write(JSON.stringify({ decision: "block", reason }) + "\n");
+    return;
+  }
+  emitContext(event, "PostToolUse", text);
+}
+
 /** Report real errors: stderr + exit 2, plus the decision JSON for Copilot. */
 function reportErrors(text) {
   const reason =
@@ -137,7 +159,8 @@ function validateEach(files) {
       process.execPath,
       [self],
       spawnOptions(ANALYZE_TIMEOUT_MS + ROBOCOP_TIMEOUT_MS * 2 + DRYRUN_TIMEOUT_MS, {
-        input: JSON.stringify(child), encoding: "utf-8", env: { ...process.env, TOOL_INPUT: "" },
+        // Children answer in the Claude shape so their context can be merged here.
+        input: JSON.stringify(child), encoding: "utf-8", env: { ...process.env, TOOL_INPUT: "", RF_HOOK_AGENT: "claude" },
       }),
     );
     if (r.status === 2) errors.push((r.stderr ?? "").trim());
@@ -149,10 +172,7 @@ function validateEach(files) {
     }
   }
   if (errors.length) reportErrors(errors.join("\n"));
-  if (contexts.length) {
-    const payload = { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: contexts.join("\n\n") } };
-    process.stdout.write(JSON.stringify(payload) + "\n");
-  }
+  emitAdvisory(contexts);
   process.exit(0);
 }
 
@@ -213,7 +233,7 @@ function touchedLines() {
 }
 
 // ── Per-session dedupe marker (design D5) ───────────────────────────────────
-const sessionId = (event?.session_id ?? "").toString();
+const sessionId = (event?.session_id ?? event?.conversationId ?? "").toString(); // Antigravity: conversationId
 const markerPath = sessionId
   ? join(tmpdir(), `rf-agentskills-depr-${sessionId.replace(/[^A-Za-z0-9._-]/g, "_")}.json`)
   : "";
@@ -454,6 +474,26 @@ function dryRunText() {
   return text;
 }
 
+// ── The disabled-check notice, once per session ─────────────────────────────
+// When the robotcode tier gave no result, check once per session whether robotcode
+// is missing, too old or lacks `analyze` (base install: "No such command 'analyze'").
+// A timeout, or a ready robotcode with unparsable output, stays silent.
+function disabledCheckNotice(analyzeResult) {
+  if (analyzeResult && (analyzeResult.error || analyzeResult.status === null)) return ""; // timeout
+  const noticeMarker = sessionId
+    ? join(tmpdir(), `rf-agentskills-rcnotice-${sessionId.replace(/[^A-Za-z0-9._-]/g, "_")}`)
+    : "";
+  if (noticeMarker && existsSync(noticeMarker)) return "";
+  const readiness = robotcodeReadiness(cwd, findInterpreterWith("robot", cwd));
+  if (noticeMarker) {
+    try { writeFileSync(noticeMarker, readiness.state); } catch { /* checked again next time */ }
+  }
+  return robotcodeNotice(readiness, cwd, {
+    lead: `The edit was applied. ${basename(filePath)} was not checked for errors: `,
+    max: 700,
+  });
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
 const advisory = [];
 const robocopPy = STOP_RECHECK ? null : findInterpreterWith("robocop", cwd);
@@ -463,7 +503,10 @@ const formatRun = robocopPy && isTruthy(process.env.RF_AGENTSKILLS_FORMAT_CHECK)
   ? spawnAsync(robocopPy, ["-m", "robocop", "format", "--no-cache", "--check", "--diff", "--no-overwrite", filePath],
     ROBOCOP_TIMEOUT_MS)
   : Promise.resolve(null);
-const analysis = parseAnalyze(await analyzeRun);
+const analyzeResult = await analyzeRun;
+const analysis = parseAnalyze(analyzeResult);
+let robotcodeNoticeText = "";
+if (!analysis && !STOP_RECHECK) robotcodeNoticeText = disabledCheckNotice(analyzeResult);
 if (analysis) {
   const { blocking, unresolved } = analysis;
   // Remember the result for the Stop-time re-check (report_pending_errors.mjs).
@@ -505,13 +548,6 @@ if (robocopPy) {
 const dry = dryRunText();
 if (dry) advisory.push(dry);
 
-if (advisory.length) {
-  const payload = {
-    hookSpecificOutput: {
-      hookEventName: "PostToolUse",
-      additionalContext: advisory.join("\n\n"),
-    },
-  };
-  process.stdout.write(JSON.stringify(payload) + "\n");
-}
+if (robotcodeNoticeText) advisory.unshift(robotcodeNoticeText);
+emitAdvisory(advisory, { copilotNotice: robotcodeNoticeText });
 process.exit(0);

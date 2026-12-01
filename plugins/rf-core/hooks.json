@@ -1,0 +1,47 @@
+{
+  "rf-core": {
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|write_file|replace_file_content|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"./scripts/validate_robot.mjs\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node \"./scripts/maybe_inject_rf_context.mjs\"",
+        "timeout": 15
+      }
+    ],
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node \"./scripts/check_rf_environment.mjs\"",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node \"./scripts/report_pending_errors.mjs\"",
+        "timeout": 60
+      },
+      {
+        "type": "command",
+        "command": "node \"./scripts/maybe_remind_robot_tests.mjs\"",
+        "timeout": 60
+      },
+      {
+        "type": "command",
+        "command": "node \"./scripts/validate_robot_project.mjs\"",
+        "timeout": 60
+      }
+    ]
+  }
+}

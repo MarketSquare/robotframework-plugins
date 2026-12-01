@@ -12,20 +12,21 @@
 //            VS Code `run_in_terminal`. Output comes from `tool_response`
 //            (Copilot CLI: `tool_result`): .stdout / .stderr, or a plain string.
 //            Other tools exit silently (VS Code runs every hook for every tool).
-//   stdout — Either empty or one JSON object:
-//            {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-//             "additionalContext": "..."}}.
+//   stdout — Either empty or one JSON object in the calling agent's shape
+//            (_hook_output.mjs; Claude Code: hookSpecificOutput.additionalContext).
 //   exit   — Always 0. The hook never blocks.
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalizeHookInput } from "./_hook_input.mjs";
+import { emitContext } from "./_hook_output.mjs";
+import { installAdviceText } from "./_install_advice.mjs";
 
 const MAX_SCAN = 20000; // characters of output scanned
 const MAX_HINT = 400; // characters per hint
 const MAX_NAME = 80; // characters of an offending name quoted in a hint
 
-// kind, pattern (first group = offending name, if any), hint builder
+// kind, pattern (first group = offending name, if any), hint builder (name, project dir)
 const SIGNATURES = [
   {
     kind: "no-keyword",
@@ -65,6 +66,22 @@ const SIGNATURES = [
       `Library '${name}' could not be imported. Install it into the project environment ` +
       "(e.g. `uv add <package>`) and run robot from that environment. See the rf-setup skill.",
   },
+  {
+    kind: "robotcode-missing",
+    re: /robotcode: (?:command )?not found|No module named '?robotcode|'robotcode' is not recognized/,
+    hint: (_name, cwd) =>
+      "robotcode is not installed in the project environment. Ask the user, then install " +
+      `robotcode[all] into it: ${installAdviceText(cwd)}. Not uvx/pipx: an isolated robotcode ` +
+      "can't see the project's libraries. See the rf-setup skill.",
+  },
+  {
+    kind: "robotcode-extra",
+    re: /Error: No such command '(analyze|doc|repl|robot|results|discover|robot-debug|libdoc|rebot|testdoc)'/,
+    hint: (name, cwd) =>
+      `robotcode has no '${name}' command because it is installed without its extras. ` +
+      `Install robotcode[all] into the project environment (ask the user first): ${installAdviceText(cwd)}. ` +
+      "Don't retry other spellings of the command.",
+  },
 ];
 
 function outputText(response) {
@@ -93,7 +110,7 @@ function main() {
   const text = outputText(event.tool_response ?? event.tool_result).slice(0, MAX_SCAN);
   if (!text) return;
 
-  const sessionId = (event.session_id ?? "").toString();
+  const sessionId = (event.session_id ?? event.conversationId ?? "").toString(); // Antigravity: conversationId
   const marker = sessionId
     ? join(tmpdir(), `rf-agentskills-hints-${sessionId.replace(/[^A-Za-z0-9._-]/g, "_")}.json`)
     : "";
@@ -108,7 +125,7 @@ function main() {
     const m = sig.re.exec(text);
     if (!m) continue;
     const name = (m[1] ?? "").slice(0, MAX_NAME);
-    hints.push(sig.hint(name).slice(0, MAX_HINT));
+    hints.push(sig.hint(name, input.cwd).slice(0, MAX_HINT));
     seen.add(sig.kind);
   }
   if (!hints.length) return;
@@ -116,10 +133,7 @@ function main() {
   if (marker) {
     try { writeFileSync(marker, JSON.stringify([...seen])); } catch { /* dedupe lost only */ }
   }
-  const payload = {
-    hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: hints.join("\n\n") },
-  };
-  process.stdout.write(JSON.stringify(payload) + "\n");
+  emitContext(event, "PostToolUse", hints.join("\n\n"));
 }
 
 try { main(); } catch { /* never block */ }
