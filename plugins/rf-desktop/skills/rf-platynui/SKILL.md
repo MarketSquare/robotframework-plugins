@@ -2,7 +2,7 @@
 name: rf-platynui
 description: "Use first, before answering, for RF desktop app tests with PlatynUI: windows, dialogs."
 license: Apache-2.0
-compatibility: Requires Python 3.12+, robotframework>=7, robotcode[all]>=2.8 in the project environment and the PlatynUI new_core pre-release (robotframework-PlatynUI 0.12.0.dev); Windows (UIA) or a Linux desktop with AT-SPI2. macOS is not supported.
+compatibility: Requires Python 3.12+, robotframework>=7, robotcode[all]>=2.8 in the project environment and the PlatynUI new_core pre-release (robotframework-PlatynUI 0.14.0.dev); Windows (UIA) or a Linux desktop with AT-SPI2. macOS is not supported.
 metadata:
   author: manykarim
 ---
@@ -33,7 +33,7 @@ Install into the project environment, with the tool the project already uses. Fu
 
 ```bash
 # ✅ new_core (PlatynUI.BareMetal, documented keywords) — pin OR opt into pre-releases:
-uv add robotframework-PlatynUI==0.12.0.dev330             # verified pin   # pip: pip install robotframework-PlatynUI==0.12.0.dev330
+uv add robotframework-PlatynUI==0.14.0.dev26             # verified pin   # pip: pip install robotframework-PlatynUI==0.14.0.dev26
 uv add --prerelease allow robotframework-PlatynUI         # latest pre-release   # pip: pip install --pre robotframework-PlatynUI
 
 # ❌ WRONG — installs old 0.9.2 (a different library, NO BareMetal):
@@ -107,7 +107,9 @@ Supports the full XPath-2.0 axis/function set: `//` (descendant), `..`/`parent::
 
 ### Lazy resolution with built-in wait
 
-There is **no explicit "wait for element" keyword.** When a descriptor is first used, PlatynUI polls the query (default **~30 s**, retrying ~0.1 s) until the element resolves or it raises `ElementNotFoundError`. Write the correct selector and let the runtime wait — don't add `Sleep`.
+Every action and read keyword waits for its target: PlatynUI polls the query (default **30 s**, retrying every 0.1 s) until the element resolves or it raises `ElementNotFoundError`. Write the correct selector and let the runtime wait — don't add `Sleep`.
+
+For an explicit synchronization point use `Wait Until Exists` (returns the element), `Wait Until Gone`, `Wait Until Attribute Value` (same assertion arguments as `Get Attribute Value`) or `Wait Until Query` (an XPath result). Change the timeout with `Set Query Settings    {"timeout": 60}    scope=SUITE`, or per call with `query_overrides=`.
 
 ### Coordinate semantics (pointer keywords)
 
@@ -143,7 +145,9 @@ Pointer Multi Click    //item:ListItem[@Name="file.txt"]    clicks=${2}
 Pointer Move To        ${None}    x=${100}    y=${200}              # absolute screen
 Pointer Press          //control:Slider
 Pointer Release        ${None}
+Pointer Scroll         //control:List    direction=DOWN    ticks=${3}
 ${pos}=                Get Pointer Position
+${el}=                 Get Element At Point    ${pos.x}    ${pos.y}    # hit-test, no wait
 ```
 
 ### Keyboard
@@ -160,8 +164,8 @@ Key syntax: `<Ctrl+A>`, `<Return>`, `<ESC>`, `<Shift+Tab>`, plain text, `${\n}`.
 
 ```robotframework
 Focus            //control:Button[@Name="New File"]
-${bounds}=       Get Attribute    //control:Window[@Name="Calc"]    Bounds
-Get Attribute    //control:Button[@Name="OK"]    Name    ==    OK     # built-in assertion
+${bounds}=       Get Attribute Value    //control:Window[@Name="Calc"]    Bounds
+Get Attribute Value    //control:Button[@Name="OK"]    Name    ==    OK     # built-in assertion
 Bring To Front   //control:Window[@Name="Calc"]
 Activate Window    //control:Window[@Name="Calc"]
 Maximize Window    //control:Window[@Name="Calc"]
@@ -213,7 +217,7 @@ Enter Digit
 
 ```robotframework
 Keyboard Type    //control:Edit[@Name="Search"]    robot framework${\n}
-Get Attribute    //control:Edit[@Name="Search"]    Value    ==    robot framework
+Get Attribute Value    //control:Edit[@Name="Search"]    Value    ==    robot framework
 ```
 
 ### Verify targeting before automating
@@ -239,7 +243,7 @@ platynui-cli highlight "//control:Button[@Name='OK']"  # visually confirm on scr
 
 ## Troubleshooting
 
-- **An unpinned install without pre-release opt-in gives a library with no `BareMetal`** → you got `0.9.2`; reinstall with `uv add --prerelease allow robotframework-PlatynUI` or pin `==0.12.0.dev330`.
+- **An unpinned install without pre-release opt-in gives a library with no `BareMetal`** → you got `0.9.2`; reinstall with `uv add --prerelease allow robotframework-PlatynUI` or pin `==0.14.0.dev26`.
 - **Linux: queries return nothing / empty tree** → AT-SPI2 not running, or accessibility not enabled. See `references/platform-setup.md` (`platynui-cli list-providers` should show the `atspi` provider active).
 - **Wayland: clicks land wrong / screenshots fail** → use an X11 (or XWayland) session; Wayland is degraded for input injection and screen coordinates.
 - **`ElementNotFoundError`** → check the namespace prefix (`item:`/`app:`), prefer `@Id`, and verify the selector with `platynui-cli query`.

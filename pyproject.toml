@@ -65,7 +65,8 @@ dev = [
     "robotframework-appiumlibrary",
     "robotframework-requests",
     "RESTinstance",
-    "robotframework-PlatynUI==0.12.0.dev330",
+    "robotframework-PlatynUI==0.14.0.dev26",
+    "platynui-cli==0.14.0.dev26",
 ]
 
 [project.scripts]

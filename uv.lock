@@ -1656,15 +1656,27 @@ wheels = [
 ]
 
 [[package]]
-name = "platynui-native"
-version = "0.12.0.dev330"
+name = "platynui-cli"
+version = "0.14.0.dev26"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e8/1a/7b17b2745342e0a78af10eb78533c21d67d0f801be5d356901ce2c2a0e1e/platynui_native-0.12.0.dev330-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:6245f02b518ecc39d6df1f351abab3a34afd1fbdb88d893bbd9523f9afedd811", size = 2687016, upload-time = "2026-05-05T11:29:24.899Z" },
-    { url = "https://files.pythonhosted.org/packages/07/f4/a70d23c86d49cf7f7092d9d2f70659f150d577e0d010a920987f9e362342/platynui_native-0.12.0.dev330-cp312-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:135760db2f407d6aa1c503e4a6e6b622c88d43b5109bef1b9d53b4bb049bda25", size = 5254719, upload-time = "2026-05-05T11:30:18.373Z" },
-    { url = "https://files.pythonhosted.org/packages/34/d0/d9195a4193335f1e253b92959d776fda3d9ed901e6cbb5c12f1a2d516b73/platynui_native-0.12.0.dev330-cp312-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:d5421cb5b617f970502773cb74f2c6cfe33eade516ab7f557c158403c3a00816", size = 5311827, upload-time = "2026-05-05T11:29:36.811Z" },
-    { url = "https://files.pythonhosted.org/packages/47/63/2991c13476575ed1d09f4f1f954a16e7736226f44648c8b8aa3592abf235/platynui_native-0.12.0.dev330-cp312-abi3-win_amd64.whl", hash = "sha256:7f0dc5f48492a302cbec246b99b93b86f3558921f2d5a73c6f33c1a85908dd9e", size = 2712039, upload-time = "2026-05-05T11:29:42.712Z" },
-    { url = "https://files.pythonhosted.org/packages/62/82/3e2cf81d2a247eceb0eab4e6d8db4715f665413af3ce62b66afde129fd71/platynui_native-0.12.0.dev330-cp312-abi3-win_arm64.whl", hash = "sha256:00f6da6c8b3e7d0681ca20120747eb0646d8aec7517a8960e04dc43cdeda440e", size = 2591104, upload-time = "2026-05-05T11:28:38.012Z" },
+    { url = "https://files.pythonhosted.org/packages/63/8f/5cd02f596cc70b9054d90c9f64f0606f21c2048f425397604c462828a5d1/platynui_cli-0.14.0.dev26-py3-none-macosx_11_0_arm64.whl", hash = "sha256:26836cbe030ecb489f7b91599cedd18ec544eebc527fd24b140693a4a9fa9f23", size = 2426132, upload-time = "2026-12-01T01:39:58.383Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/f1/181204a26618b9c2cbd3b3367865c74749c5fe47ad2ab9da35ef4c71af61/platynui_cli-0.14.0.dev26-py3-none-manylinux_2_34_aarch64.whl", hash = "sha256:470309ff21f09c1479f4f440cd8439a7683f5412831c29de28212b2cd267f432", size = 4607271, upload-time = "2026-12-01T01:39:59.943Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/01/baef8901af3f30e9972af3a68f7b633ffbc0f861719e52e784780cd95259/platynui_cli-0.14.0.dev26-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:65ee4bf84595659b267e8711f10b9dab5c014344abf5c1b823e8b91bdde92c6a", size = 4809689, upload-time = "2026-12-01T01:40:01.524Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/4b/bdeba7c9bd5ecec346d9af3544aba4e58c5db3a35fd31dbe9b2aab504207/platynui_cli-0.14.0.dev26-py3-none-win_amd64.whl", hash = "sha256:10701d82c139638b7d5d0ad80af175b07a80b18896b7bfaa0c4cff3d08ed1377", size = 3334015, upload-time = "2026-12-01T01:40:02.932Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/d9/4ae4e7cceec8036853da071feedb9cdabf17e5b6bbb4ff1483223d0903b0/platynui_cli-0.14.0.dev26-py3-none-win_arm64.whl", hash = "sha256:58f942f91474c68b4de875f5dfaa439bce41b19acf2a402af483ff78a7e84809", size = 3119000, upload-time = "2026-12-01T01:40:05.098Z" },
+]
+
+[[package]]
+name = "platynui-native"
+version = "0.14.0.dev26"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/42/c1/fc351f9486b43c43e1e992c21f479a87273ef8e3a819f8a7e4eee68dd045/platynui_native-0.14.0.dev26-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:5049e6e8bd5c9d97efd7dfc4e639ca15bc807ac7f609b1ace1a2d5bf81065958", size = 2232649, upload-time = "2026-12-01T01:40:17.691Z" },
+    { url = "https://files.pythonhosted.org/packages/21/08/f5f1d9dac4e5e99e91b07740db8d8df89726a8ffbd7c00b2f38e48855119/platynui_native-0.14.0.dev26-cp312-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:35b0204c087434cb98968d9f6569fbe0d94297bc9131b6eb9c1a02bf2177c6d1", size = 4398174, upload-time = "2026-12-01T01:40:19.253Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/89/c30d188a0a4d03b8ed0257e8cdb63284ab4ea1506d8aa998c2051268accd/platynui_native-0.14.0.dev26-cp312-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:cbe5cbc89aaee13e04098d7265fdd0c99fc7aa626e8d3fcc94c593fafa1a8130", size = 4588485, upload-time = "2026-12-01T01:40:20.67Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/3a/6bb1529dabb89382b5274d6bbab3ed6e809accdcb6b36dbdfc40ff9fcc44/platynui_native-0.14.0.dev26-cp312-abi3-win_amd64.whl", hash = "sha256:c532bfde7410a62dec6d9f0fbbe8b8a53e5f2fb851ede5d1776b124c09f65455", size = 3099623, upload-time = "2026-12-01T01:40:21.968Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/b6/6526e32b3e16e73df10db126841c9417a7dd1bf922a5ddf86a2d2b069e95/platynui_native-0.14.0.dev26-cp312-abi3-win_arm64.whl", hash = "sha256:428603111ca6c682ee460404983f155e5d19690d7cc15fe4d87a7dbfb8e3f433", size = 2904022, upload-time = "2026-12-01T01:40:23.572Z" },
 ]
 
 [[package]]
@@ -2247,6 +2259,7 @@ dependencies = [
 dev = [
     { name = "jsonschema" },
     { name = "mypy" },
+    { name = "platynui-cli" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "restinstance" },
@@ -2278,13 +2291,14 @@ requires-dist = [
 dev = [
     { name = "jsonschema", specifier = ">=4.18" },
     { name = "mypy", specifier = ">=1.11" },
+    { name = "platynui-cli", specifier = "==0.14.0.dev26" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=5" },
     { name = "restinstance" },
     { name = "robotcode", extras = ["all"], specifier = ">=2.8" },
     { name = "robotframework-appiumlibrary" },
     { name = "robotframework-browser" },
-    { name = "robotframework-platynui", specifier = "==0.12.0.dev330" },
+    { name = "robotframework-platynui", specifier = "==0.14.0.dev26" },
     { name = "robotframework-requests" },
     { name = "robotframework-robocop", specifier = ">=8" },
     { name = "robotframework-seleniumlibrary" },
@@ -2597,7 +2611,7 @@ wheels = [
 
 [[package]]
 name = "robotframework-platynui"
-version = "0.12.0.dev330"
+version = "0.14.0.dev26"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "platynui-native" },
@@ -2607,7 +2621,7 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/67/b9094d094a03be440eb86196379cb6a24a4dc61efcd4ec78310718785c2f/robotframework_platynui-0.12.0.dev330-py3-none-any.whl", hash = "sha256:07ef586f2b228b20fc43f9a018b664262b76f0429e0fdc23b2e8944ad0066568", size = 108260, upload-time = "2026-05-05T11:28:40.046Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/7b/c4606b329c21cb14021086097a7a044c7be63ce159e138f5a6ddb08272a7/robotframework_platynui-0.14.0.dev26-py3-none-any.whl", hash = "sha256:cf3f3cbb63ec111016b8ada7c0fd7fa31f6e0da104d1f4c66fa9f93e8af4fc68", size = 150430, upload-time = "2026-12-01T01:40:26.908Z" },
 ]
 
 [[package]]

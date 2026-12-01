@@ -24,6 +24,10 @@ Every plugin (`rf-core`, `rf-web`, `rf-api`, `rf-mobile`, `rf-desktop`) and the 
 - **The robotcode companion.** Plugin mode registers the `robotframework-agent-plugins` marketplace and enables `robotcode@robotframework-agent-plugins` (Claude Code: also `rf-stack`; Codex: two more `codex plugin` commands; Cursor: the steps). `--no-robotcode` leaves it out; `--robotcode-source <folder|git-url|github>` takes it from a mirror. File mode copies the robotcode skill only with `--robotcode-source`, so a plain install stays offline.
 - `install` and `doctor` report whether `robotcode[all]>=2.8` is ready in the project environment, with the command for the project's package manager. The installer never installs robotcode.
 
+### rf-desktop
+
+- **PlatynUI 0.14.** `rf-platynui` now targets `robotframework-PlatynUI==0.14.0.dev26` (0.12.0.dev330 is no longer on PyPI). It uses `Get Attribute Value` (the old `Get Attribute` is a deprecated alias) and documents the new keywords: `Wait Until Exists`, `Wait Until Gone`, `Wait Until Attribute Value`, `Wait Until Query`, `Set Query Settings`, `Pointer Scroll` and `Get Element At Point`. The dev group and CI pin `platynui-cli==0.14.0.dev26` as well.
+
 ## 5.1.0 — 2026-11-23
 
 ### rf-core
