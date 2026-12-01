@@ -101,7 +101,7 @@ def test_codex_adds_the_robotcode_marketplace_and_plugin(
     class _Done:
         returncode = 0
 
-    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name, **_: f"/usr/bin/{name}")
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (calls.append(cmd) if cmd[0] == "codex" else None) or _Done())
     project = tmp_path / "proj"
     project.mkdir()
@@ -133,7 +133,7 @@ def test_installer_skips_rf_stack_outside_claude_code(tmp_path: Path, fake_home:
     class _Done:
         returncode = 0
 
-    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name, **_: f"/usr/bin/{name}")
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: _Done())
     project = tmp_path / "proj"
     project.mkdir()

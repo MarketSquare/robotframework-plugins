@@ -133,7 +133,7 @@ def test_codex_plugin_mode_runs_commands_with_yes(
     class _Done:
         returncode = 0
 
-    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name, **_: f"/usr/bin/{name}")
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (calls.append(cmd) if cmd[0] == "codex" else None) or _Done())
     project = tmp_path / "proj"
     project.mkdir()
