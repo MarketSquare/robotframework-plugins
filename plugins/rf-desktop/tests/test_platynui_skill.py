@@ -31,7 +31,7 @@ DOCUMENTED_KEYWORDS = {
     "Bring To Front",
     "Close Window",
     "Focus",
-    "Get Attribute",
+    "Get Attribute Value",
     "Get Pointer Position",
     "Highlight",
     "Keyboard Press",

@@ -32,7 +32,7 @@ PlatynUI's design narrative (and RoboCon talk) describes high-level **semantic v
 | `Set Value` of a field | `Keyboard Type    //control:Edit[…]    <Ctrl+A>new value` |
 | `Select` a list item | `Pointer Click    //item:ListItem[@Name='…']` |
 | `Wait Until` visible | (implicit — descriptor resolution retries ~30 s) |
-| assert state | `Get Attribute    …    Value    ==    expected` |
+| assert state | `Get Attribute Value    …    Value    ==    expected` |
 
 When the high-level keyword library ships, prefer it for readability — but until then, document and write BareMetal.
 

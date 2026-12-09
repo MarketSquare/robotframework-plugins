@@ -61,9 +61,9 @@ Shared optional args (keyword-only `*`): `button: PointerButtonLike = LEFT` (`LE
 |---------|-----------|-----------|
 | `Focus` | `descriptor: UiNodeDescriptor` | Set input focus to the element (brings to front + focuses). |
 | `Bring To Front` | `descriptor: UiNodeDescriptor` | Bring the node to the front (no focus). |
-| `Get Attribute` | `descriptor`, `attribute_name: str`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None` | Read an attribute (assertable). `ns:Name` selects a namespace. |
+| `Get Attribute Value` | `descriptor`, `attribute_name: str`, `assertion_operator=None`, `assertion_expected=None`, `assertion_message=None` | Read an attribute (assertable). `ns:Name` selects a namespace. |
 
-`Get Attribute` is **assertable** — `Get Attribute  //control:Button[@Name="OK"]  Name  ==  OK`. Typed/structured attributes expose component aliases (`Bounds.X`, `Bounds.Width`, `ActivationPoint.Y`).
+`Get Attribute Value` is **assertable** — `Get Attribute Value  //control:Button[@Name="OK"]  Name  ==  OK`. Typed/structured attributes expose component aliases (`Bounds.X`, `Bounds.Width`, `ActivationPoint.Y`).
 
 ## Window surface
 

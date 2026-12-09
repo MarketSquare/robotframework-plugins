@@ -160,8 +160,8 @@ Key syntax: `<Ctrl+A>`, `<Return>`, `<ESC>`, `<Shift+Tab>`, plain text, `${\n}`.
 
 ```robotframework
 Focus            //control:Button[@Name="New File"]
-${bounds}=       Get Attribute    //control:Window[@Name="Calc"]    Bounds
-Get Attribute    //control:Button[@Name="OK"]    Name    ==    OK     # built-in assertion
+${bounds}=       Get Attribute Value    //control:Window[@Name="Calc"]    Bounds
+Get Attribute Value    //control:Button[@Name="OK"]    Name    ==    OK     # built-in assertion
 Bring To Front   //control:Window[@Name="Calc"]
 Activate Window    //control:Window[@Name="Calc"]
 Maximize Window    //control:Window[@Name="Calc"]
@@ -213,7 +213,7 @@ Enter Digit
 
 ```robotframework
 Keyboard Type    //control:Edit[@Name="Search"]    robot framework${\n}
-Get Attribute    //control:Edit[@Name="Search"]    Value    ==    robot framework
+Get Attribute Value    //control:Edit[@Name="Search"]    Value    ==    robot framework
 ```
 
 ### Verify targeting before automating
