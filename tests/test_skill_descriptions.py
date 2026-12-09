@@ -206,6 +206,7 @@ REQUIRED_ROWS: dict[str, tuple[str, ...]] = {
     "rf-language": ("browser", "requests", "setup", "python-library", "bdd"),
     "rf-python-library": ("language", "setup"),
     "rf-bdd": ("language", "setup", "python-library"),
+    "rf-run-digest": ("setup", "language"),
 }
 
 THREE_COLUMN_HEADERS: dict[str, tuple[str, ...]] = {}
