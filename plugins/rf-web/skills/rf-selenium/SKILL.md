@@ -2,7 +2,7 @@
 name: rf-selenium
 description: "Use first, before answering, for RF web tests with SeleniumLibrary. Not installs/drivers: rf-setup."
 license: Apache-2.0
-compatibility: Requires Python 3.10+, robotframework>=7, robotcode[all]>=2.8 in the project environment and robotframework-seleniumlibrary 6.x, plus a locally installed browser (drivers resolved by Selenium Manager) or a Selenium Grid URL.
+compatibility: Requires Python 3.10+, robotframework>=7, robotcode[all]>=2.9 in the project environment and robotframework-seleniumlibrary 6.x, plus a locally installed browser (drivers resolved by Selenium Manager) or a Selenium Grid URL.
 metadata:
   author: manykarim
 ---

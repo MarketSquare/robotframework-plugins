@@ -185,3 +185,17 @@ def test_real_skill_is_clean(skill, module):
     assert not stale, "\n".join(stale)
     assert f"{skill}: checked " in out
     assert f"{skill}: skipped" not in out
+
+
+# robotcode 2.9.0 `analyze code` diagnostics, recorded 2026-12-15 (robotcode-sessions task 2.3).
+@pytest.mark.parametrize(("code", "message", "kind"), [
+    ("KeywordNotFound", "No keyword with name 'Nope Keyword' found.", "UNKNOWN"),
+    ("DataError", "Keyword 'BuiltIn.Should Be Equal' expected 2 to 10 arguments, got 0.", "ARGS"),
+    ("LibraryNotFound", "Importing library 'NoSuchLib' failed: ModuleNotFoundError", None),
+    ("ImportContainsErrors", "Import definition contains errors.", None),
+    ("ResourceNotFound", "Resource file 'missing.resource' does not exist.", None),
+    ("VariableNeedsPythonEvaluation", "Replacing variables from setting 'Variables' failed", None),
+    ("DataError", "Importing test library 'NoSuchLib' failed: ModuleNotFoundError", None),  # 2.8 shape
+])
+def test_classify_robotcode_29_diagnostics(code: str, message: str, kind: str | None) -> None:
+    assert checker.classify(code, message) == kind

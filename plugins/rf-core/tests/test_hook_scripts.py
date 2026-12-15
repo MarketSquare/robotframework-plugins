@@ -1253,7 +1253,7 @@ def test_check_rf_environment_points_to_setup_skill(tmp_path: Path) -> None:
     assert "Not installed:" in err
     assert "rf-setup skill" in err
     assert "uv add robotframework" in err
-    assert 'uv add --dev "robotcode[all]>=2.8"' in err
+    assert 'uv add --dev "robotcode[all]>=2.9"' in err
     assert "robotcode: not installed" in err and "error check on edit" in err
     assert "robotcode@robotframework-agent-plugins" in err
     assert "Robocop: not installed" in err and "robotcode[all]" in err
@@ -1325,7 +1325,7 @@ def test_check_rf_environment_flags_old_robotcode(tmp_path: Path) -> None:
     env["PATH"] = f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}"
     _out, err, rc = _run(CHECK_ENV_SCRIPT, {"cwd": str(tmp_path)}, env=env)
     assert rc == 0
-    assert "robotcode 2.7.0 is older than 2.8" in err and 'uv add --dev "robotcode[all]>=2.8"' in err
+    assert "robotcode 2.7.0 is older than 2.9" in err and 'uv add --dev "robotcode[all]>=2.9"' in err
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX .venv layout")
@@ -1921,6 +1921,41 @@ def test_recorded_robotcode_json_is_classified(tmp_path: Path) -> None:
     assert "KeywordNotFound" not in err and "VariableNotFound" not in err  # advisory, and exit 2 wins
 
 
+@_posix_only
+def test_edit_check_still_runs_on_robotcode_28(tmp_path: Path) -> None:
+    """robotcode-prerequisite "Edit check on robotcode 2.8": below the 2.9 floor, `analyze code`
+    still checks the edit and its errors block."""
+    suite = tmp_path / "t.robot"
+    suite.write_text(_BROKEN_FOR, encoding="utf-8")
+    fixture = _ROBOTCODE_FIXTURE.read_text(encoding="utf-8")
+    body = ("[ \"$1\" = \"--version\" ] && { echo 'robotcode, version 2.8.0'; exit 0; }\n"
+            f"cat <<'JSON'\n{fixture}\nJSON\nexit 1\n")
+    env = _stub_robotcode_env(tmp_path, body, RF_AGENTSKILLS_DEPRECATION_CHECK="off")
+    out, err, rc = _run(VALIDATE_SCRIPT, _write_payload(suite, tmp_path), env=env)
+    assert rc == 2
+    assert "[ERROR] DataError" in err and "[ERROR] ModelError" in err
+    assert "older than 2.9" not in err
+
+
+@_posix_only
+def test_recorded_robotcode_29_json_is_classified(tmp_path: Path) -> None:
+    """robotcode 2.9.0 shape: failed imports have codes of their own and still block;
+    `VariableNeedsPythonEvaluation` is a warning and stays out; unresolved names stay advisory."""
+    suite = tmp_path / "t.robot"
+    suite.write_text(_BROKEN_FOR, encoding="utf-8")
+    fixture = (_ROBOTCODE_FIXTURE.parent / "robotcode-2.9.0-analyze.json").read_text(encoding="utf-8")
+    env = _stub_robotcode_env(tmp_path, f"cat <<'JSON'\n{fixture}\nJSON\nexit 1\n",
+                              RF_AGENTSKILLS_DEPRECATION_CHECK="off")
+    out, err, rc = _run(VALIDATE_SCRIPT, _write_payload(suite, tmp_path), env=env)
+    assert rc == 2
+    # The hook lists the first errors by line and counts the rest ("… N more omitted").
+    for code in ("LibraryNotFound", "ImportContainsErrors", "ResourceNotFound", "VariablesNotFound"):
+        assert f"[ERROR] {code}" in err, code
+    assert "more omitted" in err
+    assert "VariableNeedsPythonEvaluation" not in err
+    assert "KeywordNotFound" not in err and "VariableNotFound:" not in err
+
+
 @_needs_robotcode
 def test_unresolved_keyword_escalates_at_stop(tmp_path: Path, pending_session: str) -> None:
     suite = tmp_path / "later.robot"
@@ -1999,9 +2034,49 @@ def test_error_hint_for_missing_robotcode_extra(tmp_path: Path) -> None:
     hint = _hint(stdout)
     assert rc == 0
     assert "'doc'" in hint and "extras" in hint
-    assert 'poetry add --group dev "robotcode[all]>=2.8"' in hint
+    assert 'poetry add --group dev "robotcode[all]>=2.9"' in hint
     assert "Don't retry other spellings" in hint
     assert len(hint) <= 400
+
+
+def _robotcode_event(output: str, command: str = "robotcode doc keywords BuiltIn") -> dict:
+    event = _bash_event(output, f"s-{uuid.uuid4().hex}")
+    event["tool_input"]["command"] = command
+    return event
+
+
+def test_error_hint_for_missing_extra_robotcode_29(tmp_path: Path) -> None:
+    """Scenario "Missing extra on robotcode 2.9": the `[ ERROR ]` form gets the same hint."""
+    event = _robotcode_event("[ ERROR ] No such command 'doc'.")
+    event["cwd"] = str(tmp_path)
+    hint = _hint(_run(HINTS_SCRIPT, event)[0])
+    assert "'doc'" in hint and "extras" in hint and "robotcode[all]>=2.9" in hint
+
+
+@pytest.mark.parametrize("output", ["Error: No such command 'session'.", "[ ERROR ] No such command 'session'."])
+def test_error_hint_for_missing_session(tmp_path: Path, output: str) -> None:
+    """Scenario "Missing session command": both forms say what `robotcode session` needs."""
+    event = _robotcode_event(output, "robotcode session start debug -bl Tests.T")
+    event["cwd"] = str(tmp_path)
+    hint = _hint(_run(HINTS_SCRIPT, event)[0])
+    assert "`robotcode session` needs robotcode 2.9" in hint and "Ask the user" in hint
+    assert "robotcode[all]>=2.9" in hint and "robotcode robot-debug" in hint
+    assert len(hint) <= 400
+
+
+def test_error_hint_robotcode_28_form_still_recognised(tmp_path: Path) -> None:
+    """Scenario "robotcode 2.8 form still recognised"."""
+    event = _robotcode_event("Error: No such command 'analyze'.", "robotcode analyze code")
+    event["cwd"] = str(tmp_path)
+    assert "'analyze'" in _hint(_run(HINTS_SCRIPT, event)[0])
+
+
+@pytest.mark.parametrize("output", ["Error: No such command 'session'.", "Error: No such command 'doc'."])
+def test_error_hint_quiet_for_other_tools(tmp_path: Path, output: str) -> None:
+    """Scenario "Other tools stay quiet": another Click tool's `No such command` gets no robotcode hint."""
+    event = _robotcode_event(output, "mytool session start")
+    event["cwd"] = str(tmp_path)
+    assert _run(HINTS_SCRIPT, event)[0].strip() == ""
 
 
 @pytest.mark.parametrize("output", ["bash: robotcode: command not found",
@@ -2018,6 +2093,7 @@ def test_robotcode_hints_once_per_session(tmp_path: Path) -> None:
     """Scenario "Once per session"."""
     session = f"s-{uuid.uuid4().hex}"
     event = _bash_event("Error: No such command 'analyze'.", session)
+    event["tool_input"]["command"] = "robotcode analyze code"
     event["cwd"] = str(tmp_path)
     assert "'analyze'" in _hint(_run(HINTS_SCRIPT, event)[0])
     assert _run(HINTS_SCRIPT, event)[0].strip() == ""

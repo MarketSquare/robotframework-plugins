@@ -2,7 +2,7 @@
 name: rf-platynui
 description: "Use first, before answering, for RF desktop app tests with PlatynUI: windows, dialogs."
 license: Apache-2.0
-compatibility: Requires Python 3.12+, robotframework>=7, robotcode[all]>=2.8 in the project environment and the PlatynUI new_core pre-release (robotframework-PlatynUI 0.14.0.dev); Windows (UIA) or a Linux desktop with AT-SPI2. macOS is not supported.
+compatibility: Requires Python 3.12+, robotframework>=7, robotcode[all]>=2.9 in the project environment and the PlatynUI new_core dev builds (robotframework-PlatynUI>=0.14.0.dev26,<0.15); Windows (UIA) or a Linux desktop with AT-SPI2. macOS is not supported.
 metadata:
   author: manykarim
 ---
@@ -29,24 +29,20 @@ PlatynUI is cross-platform **native desktop** UI automation for Robot Framework.
 
 Install into the project environment, with the tool the project already uses. Full steps and verification: `references/install.md`. For a new environment, Poetry and venv + pip forms, and troubleshooting, see `rf-setup` (plugin `rf-core`).
 
-**Get the version with the right pin — this is the #1 mistake:**
+**Get the right version — this is the #1 mistake:**
 
 ```bash
-# ✅ new_core (PlatynUI.BareMetal, documented keywords) — pin OR opt into pre-releases:
-uv add robotframework-PlatynUI==0.14.0.dev26             # verified pin   # pip: pip install robotframework-PlatynUI==0.14.0.dev26
-uv add --prerelease allow robotframework-PlatynUI         # latest pre-release   # pip: pip install --pre robotframework-PlatynUI
+# ✅ new_core (PlatynUI.BareMetal) with the CLI, as a version range:
+uv add "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15"   # pip: pip install "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15"
 
 # ❌ WRONG — installs old 0.9.2 (a different library, NO BareMetal):
-uv add robotframework-PlatynUI                            # no pin, no --prerelease allow → 0.9.2
+uv add robotframework-PlatynUI                            # no version range → 0.9.2
 ```
 
-- An unpinned install without the pre-release opt-in (`uv add robotframework-PlatynUI`, or plain pip without `--pre`) resolves the **old stable `0.9.2`**, whose surface is a different, near-undocumented `PlatynUI` library with **no `BareMetal`**. You only get `new_core` by opting into the pre-release (`--prerelease allow` / pip `--pre`) or pinning an exact dev version.
+- `new_core` is published only as dev builds. The `.dev26` in the lower bound lets the installer take them for PlatynUI and nothing else, so no `--prerelease allow` or `--pre` is needed. Don't pin one build (`==0.14.0.devN`): PlatynUI deletes old dev builds from PyPI, and the pin stops installing. `<0.15` keeps 0.15 and its dev builds out.
+- An install without the range (`uv add robotframework-PlatynUI`, or plain pip) resolves the **old stable `0.9.2`**, whose surface is a different, near-undocumented `PlatynUI` library with **no `BareMetal`**.
 - The wheel is **prebuilt** — it bundles the compiled `platynui-native` runtime (`_native.abi3.so`). **No Rust toolchain and no git checkout required.** Python **3.12+** only.
-- Optional CLI / inspector tools (for locator development — see below):
-  ```bash
-  uv tool install --prerelease allow platynui-cli
-  uv tool install --prerelease allow platynui-inspector
-  ```
+- The `[cli]` extra installs `platynui-cli` at the library's version into the project environment; `[inspector]` adds `platynui-inspector`. Outside a project only: `uv tool install "platynui-cli>=0.14.0.dev26,<0.15"`.
 - **Linux** additionally needs a running **AT-SPI2** accessibility bus and (recommended) an **X11** session — see `references/platform-setup.md`.
 
 ## Library Import
@@ -79,7 +75,9 @@ Library scope is **SUITE**. The native runtime is created lazily on first keywor
 
 ### The normalized desktop UI model
 
-PlatynUI exposes every application's accessibility tree as one queryable model rooted at the **Desktop**. Each node has a normalized PascalCase **role** (`Window`, `Button`, `Edit`, `ListItem`…), a `Name`, an optional developer `Id`, and typed attributes (`Bounds`, `IsEnabled`, `Value`…). Native roles are normalized cross-platform (UIA `Button` / AT-SPI `PUSH_BUTTON` → `Button`); the original stays under `native:Role`.
+PlatynUI exposes every application's accessibility tree as one queryable model rooted at the **Desktop**. Each node has a normalized PascalCase **role** (`Window`, `Button`, `Edit`, `ListItem`…), a `Name`, an optional developer `Id`, and typed attributes (`Bounds`, `IsEnabled`, `Value`…). Native roles are normalized cross-platform (UIA `Button` / AT-SPI `push button` → `Button`); the original stays under `native:Role` on Windows and `native:Accessible.Role` on Linux.
+
+**Linux (GTK) differs from Windows UIA:** a top-level window is `Frame`, not `Window`; a single-line entry is `Text`, not `Edit`; entry and spin button text is in `@Text`; there is no `Value` or `ToggleState`, and a check box's state is only in `native:Accessible.State` (a list that contains `Checked` when it is checked). Read the real roles and attributes first (next section).
 
 ### Four query namespaces
 
@@ -122,7 +120,21 @@ For an explicit synchronization point use `Wait Until Exists` (returns the eleme
 
 ### Window keywords need a window node
 
-`Activate/Minimize/Maximize/Restore/Close/Move/Resize Window` operate on a node that supports the window surface — target a `Window` node, not an arbitrary control, or they raise `PatternError`.
+`Activate/Minimize/Maximize/Restore/Close/Move/Resize Window` operate on a node that supports the window surface — target a `Window` node (on Linux GTK the `Frame`), not an arbitrary control, or they raise `PatternError`.
+
+## Discover the live tree first
+
+When the application is running, read its real tree before you write a selector. Don't guess roles, names or attribute names: every wrong guess waits for the query timeout (30 s by default) before it fails, and roles and attributes differ per toolkit.
+
+```bash
+platynui-cli snapshot '//control:Frame[@Name="Order Desk"]' --no-attrs --no-color   # structure: roles and names, a few lines per window
+platynui-cli query '//control:Frame[@Name="Order Desk"]//control:Text[@Name="cust_field"]/@*'   # every attribute of one element
+platynui-cli query '//control:Label[@Name="status_line"]/@Text'                      # one attribute
+```
+
+Use `//control:Window[...]` on Windows. Don't run `snapshot` without `--no-attrs` (or `--max-depth`): every node prints 40+ attribute lines, about 35 KB for a small window. Read the attribute list with `query "<xpath>/@*"` instead of trying attribute names one by one.
+
+Without `platynui-cli`, run the same XPath with `Query` and `Get Attribute Value` in a robotcode REPL session (see Live session), not in throwaway `.robot` files.
 
 ## Core Keywords Quick Reference
 
@@ -166,7 +178,7 @@ Key syntax: `<Ctrl+A>`, `<Return>`, `<ESC>`, `<Shift+Tab>`, plain text, `${\n}`.
 Focus            //control:Button[@Name="New File"]
 ${bounds}=       Get Attribute Value    //control:Window[@Name="Calc"]    Bounds
 Get Attribute Value    //control:Button[@Name="OK"]    Name    ==    OK     # built-in assertion
-Bring To Front   //control:Window[@Name="Calc"]
+Bring To Front   //control:Window[@Name="Calc"]           # Linux (GTK): //control:Frame[@Name="Calc"]
 Activate Window    //control:Window[@Name="Calc"]
 Maximize Window    //control:Window[@Name="Calc"]
 Move And Resize Window    //control:Window[@Name="Calc"]    ${0}    ${0}    ${800}    ${600}
@@ -216,8 +228,12 @@ Enter Digit
 ### Type into a field and assert
 
 ```robotframework
+# Windows (UIA)
 Keyboard Type    //control:Edit[@Name="Search"]    robot framework${\n}
 Get Attribute Value    //control:Edit[@Name="Search"]    Value    ==    robot framework
+# Linux (GTK)
+Keyboard Type    //control:Text[@Name="Search"]    robot framework
+Get Attribute Value    //control:Text[@Name="Search"]    Text    ==    robot framework
 ```
 
 ### Verify targeting before automating
@@ -235,15 +251,30 @@ Develop and debug selectors with `platynui-cli` before baking them into tests:
 ```bash
 platynui-cli list-providers                          # confirm a provider is active
 platynui-cli query "//control:Button[@Name='OK']"    # test a selector live
-platynui-cli snapshot "//control:Window" --pretty    # dump a UI subtree
+platynui-cli snapshot "//control:Window" --no-attrs   # a UI subtree, structure only (Linux: //control:Frame)
 platynui-cli highlight "//control:Button[@Name='OK']"  # visually confirm on screen
 ```
 
 `platynui-inspector` is a GUI that shows the live UI tree, lets you test XPath interactively, and highlights matches. See `references/cli-and-inspector.md`.
 
+## Live session
+
+To build or fix a desktop test step by step, keep one robotcode REPL session open and check each keyword against the running application, reading the tree with `platynui-cli` between steps:
+
+```bash
+robotcode session start repl                                           # prints Started session <ID>.
+robotcode session send <ID> 'Import Library    PlatynUI.BareMetal'
+robotcode session send <ID> 'Keyboard Type    //control:Frame[@Name="Order Desk"]//control:Text[@Name="cust_field"]    Cleo'
+robotcode session send <ID> '.save -t "Fill Order" tests/order.robot'  # the steps that passed, as a test
+robotcode session stop <ID>
+```
+
+A failing test pauses at the wrong locator with `robotcode session start debug --break-on-exception`, with the application still in that state. Input keywords click and type on the real desktop; prefer a separate X11 display. The loop, the fallback where a session can't run, the display setup and the PlatynUI traps (`Query` results, `filename=EMBED`, `Set Query Settings`) are in `references/live-session.md`; the details of sessions are in the robotcode plugin's `robotcode` skill.
+
 ## Troubleshooting
 
-- **An unpinned install without pre-release opt-in gives a library with no `BareMetal`** → you got `0.9.2`; reinstall with `uv add --prerelease allow robotframework-PlatynUI` or pin `==0.14.0.dev26`.
+- **An install without the version range gives a library with no `BareMetal`** → you got `0.9.2`; reinstall with `uv add "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15"`.
+- **Linux: `//control:Window` or `platynui-cli window --list` finds nothing** → GTK top-level windows are `Frame`; use `//control:Frame[@Name='…']` (`platynui-cli window --list "//control:Frame"`).
 - **Linux: queries return nothing / empty tree** → AT-SPI2 not running, or accessibility not enabled. See `references/platform-setup.md` (`platynui-cli list-providers` should show the `atspi` provider active).
 - **Wayland: clicks land wrong / screenshots fail** → use an X11 (or XWayland) session; Wayland is degraded for input injection and screen coordinates.
 - **`ElementNotFoundError`** → check the namespace prefix (`item:`/`app:`), prefer `@Id`, and verify the selector with `platynui-cli query`.
@@ -253,7 +284,8 @@ platynui-cli highlight "//control:Button[@Name='OK']"  # visually confirm on scr
 
 | Need | Reference File |
 |------|----------------|
-| Installing the pre-release, verifying it, or a failed install | `references/install.md` |
+| Installing the dev builds, verifying them, or a failed install | `references/install.md` |
+| Working against the running app step by step: REPL and debug sessions, a separate display, PlatynUI traps | `references/live-session.md` |
 | Full keyword signatures, args, return types | `references/keywords-reference.md` |
 | XPath syntax, namespaces, roles, axes, locator best practices | `references/locators-and-queries.md` |
 | `platynui-cli` subcommands + the inspector | `references/cli-and-inspector.md` |

@@ -11,7 +11,7 @@ mkdir my-tests && cd my-tests
 uv init --bare --python 3.12
 uv python pin 3.12
 uv add robotframework
-uv add --dev "robotcode[all]>=2.8"   # robotcode CLI + Robocop, required by rf-core
+uv add --dev "robotcode[all]>=2.9"   # robotcode CLI + Robocop, required by rf-core
 mkdir -p tests resources results
 uv run robot --version
 ```
@@ -44,7 +44,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "robotcode[all]>=2.8.0",  # includes Robocop
+    "robotcode[all]>=2.9.0",  # includes Robocop
 ]
 ```
 
@@ -93,7 +93,7 @@ uv python pin 3.12
 uv add -r requirements.txt
 ```
 
-`uv add -r` puts everything in the main dependencies. Move developer tools to the dev group afterwards: `uv remove robotcode && uv add --dev "robotcode[all]>=2.8"`.
+`uv add -r` puts everything in the main dependencies. Move developer tools to the dev group afterwards: `uv remove robotcode && uv add --dev "robotcode[all]>=2.9"`.
 
 ## pip-compatible mode (no lockfile)
 

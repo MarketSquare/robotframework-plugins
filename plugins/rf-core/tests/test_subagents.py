@@ -313,7 +313,7 @@ def test_debug_expert_routes_failure_classes() -> None:
     assert re.search(r"contains no keywords.*rf-python-library", joined)
     assert re.search(r"(?i)name conflict.*rf-language", joined)
     assert re.search(r"(?i)__init__\.robot.*rf-language", joined)
-    assert re.search(r"(?i)stepping.*robotcode robot-debug -bl", joined)
+    assert re.search(r"(?i)stepping.*robotcode session start debug -bl", joined)
     assert "FAILURE:" in body and "CATEGORY:" in body and "PREVENTION:" in body
 
 
@@ -321,7 +321,8 @@ def test_debug_expert_is_a_read_only_diagnostician() -> None:
     body = _body("rf-debug-expert")
     method = _section(body, "Diagnosis method (agent-owned)")
     order = ["robotcode results summary --failed", "Group failures by cause", "Classify each cause",
-             'robotcode robot-debug -bl "<longname>" --output NONE --log NONE --report NONE', "Flakiness: structural"]
+             'robotcode session start debug -bl "<longname>" --output NONE --log NONE --report NONE',
+             "Flakiness: structural"]
     positions = [method.index(step) for step in order]
     assert positions == sorted(positions)
     for category in ("Locator", "Timing", "Assertion", "Environment", "Keyword resolution", "Library", "Driver",
@@ -330,5 +331,43 @@ def test_debug_expert_is_a_read_only_diagnostician() -> None:
     rules = _section(body, "Constraints")
     assert "Never propose changing an assertion, expected value or tag" in rules
     assert "Never recommend `Sleep`" in rules and "Don't write or edit files" in rules
-    assert "one debugger session at a time" in " ".join(method.split())
+    assert "at most one debug session at a time" in " ".join(method.split())
     assert "Verification loop" not in body  # it does not write files
+
+
+# --- robotcode-sessions: step debugging goes through `robotcode session` ---
+
+def _rows(name: str) -> str:
+    routing = _section(_body(name), "Routing")
+    return "\n".join(ln for ln in routing.splitlines() if ln.startswith("| ") and "---" not in ln)
+
+
+@pytest.mark.parametrize("name", ["rf-debug-expert", "rf-test-architect"])
+def test_step_debugging_routes_to_a_session(name: str) -> None:
+    """Scenario "Step debugging routes to a session"."""
+    rows = _rows(name)
+    assert re.search(r"(?i)stepping through a test.*robotcode session start debug", rows)
+    assert re.search(r"(?i)trying keywords.*robotcode session start repl", rows)
+    assert not re.search(r"robotcode robot-debug", rows)
+
+
+def test_debug_expert_debugs_through_a_session() -> None:
+    """Scenario "Debugging through a session": start, send, stop before the report, never bare."""
+    body = _body("rf-debug-expert")
+    method = " ".join(_section(body, "Diagnosis method (agent-owned)").split())
+    start = method.index('robotcode session start debug -bl "<longname>" --output NONE --log NONE --report NONE')
+    send = method.index("robotcode session send <ID> '.vars --user'")
+    stop = method.index("robotcode session stop <ID>")
+    assert start < send < stop
+    assert "stop the session before you write the report" in method and "`.print ${x}`" in method
+    assert "Never start `robotcode robot-debug` without input" in method
+    rules = " ".join(_section(body, "Constraints").split())
+    assert "stop it before you return the report" in rules
+
+
+def test_debug_expert_debugs_without_a_session() -> None:
+    """Scenario "Debugging without a session": the piped fallback ends in `.abort`."""
+    method = " ".join(_section(_body("rf-debug-expert"), "Diagnosis method (agent-owned)").split())
+    assert "No such command 'session'" in method and "sandbox of its own" in method
+    assert re.search(r"printf '[^']*\.abort\\n' \| timeout \d+ robotcode robot-debug -bl", method)
+    assert "robotcode[all]>=2.9" in method

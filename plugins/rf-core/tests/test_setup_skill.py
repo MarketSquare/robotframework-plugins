@@ -192,13 +192,13 @@ def test_every_other_skill_links_to_setup() -> None:
 def test_robotcode_is_a_prerequisite_step() -> None:
     text = _skill_text()
     step = text.split("## Required: robotcode in the project environment", 1)[1].split("\n## ", 1)[0]
-    for cmd in ('uv add --dev "robotcode[all]>=2.8"', 'poetry add --group dev "robotcode[all]>=2.8"',
-                'pip install "robotcode[all]>=2.8"'):
+    for cmd in ('uv add --dev "robotcode[all]>=2.9"', 'poetry add --group dev "robotcode[all]>=2.9"',
+                'pip install "robotcode[all]>=2.9"'):
         assert cmd in step, cmd
     for word in ("`runner`", "`analyze`", "`repl`", "Robocop", "robotcode[runner]", "robotcode discover info"):
         assert word in step, word
     step3 = text.split("## Step 3", 1)[1].split("\n## ", 1)[0]
-    assert 'uv add --dev "robotcode[all]>=2.8"' in step3 and "uv run robotcode --version" in step3
+    assert 'uv add --dev "robotcode[all]>=2.9"' in step3 and "uv run robotcode --version" in step3
 
 
 def test_library_table_has_no_robotcode_or_robocop_row() -> None:
@@ -264,3 +264,33 @@ def test_distributed_under_same_identifier() -> None:
         md = ROOT / channel / "rf-setup" / "SKILL.md"
         assert md.is_file(), md
         assert "\nname: rf-setup\n" in md.read_text(encoding="utf-8"), md
+
+
+# --- robotcode-sessions: what needs robotcode 2.9 (setup-skill "Setup explains what needs robotcode 2.9")
+
+def _robotcode_step() -> str:
+    return " ".join(_skill_text().split("## Required: robotcode in the project environment", 1)[1]
+                    .split("\n## ", 1)[0].split())
+
+
+def test_no_such_command_session_means_upgrade() -> None:
+    """Scenario "No such command 'session'": ask, upgrade to 2.9, don't reinstall at 2.8."""
+    step = _robotcode_step()
+    assert "`No such command 'session'`" in step and "ask the user" in step
+    assert "robotcode[all]>=2.9" in step and "Don't reinstall `robotcode[all]` at 2.8" in step
+    assert "Why ≥ 2.9:** `robotcode session`" in step
+
+
+def test_missing_extra_in_both_error_forms() -> None:
+    """Scenario "Missing extra in the 2.9 error form": both forms lead to `robotcode[all]`."""
+    step = _robotcode_step()
+    assert "`Error: No such command …`" in step and "`[ ERROR ] No such command …`" in step
+    assert "installed without its extras: install `robotcode[all]`" in step
+
+
+def test_upgrade_command_has_no_prerelease_option() -> None:
+    """Scenario "Upgrade command": the uv command is the plain `>=2.9` requirement."""
+    step = _robotcode_step()
+    assert 'uv add --dev "robotcode[all]>=2.9"' in step
+    assert "--prerelease" not in step and "--pre " not in step
+    assert "`session`" in step and "`repl` (`doc`, `repl`, `session`, `robot-debug`)" in step

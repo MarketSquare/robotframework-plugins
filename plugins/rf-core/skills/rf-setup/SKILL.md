@@ -2,7 +2,7 @@
 name: rf-setup
 description: "Use first, before reading pyproject.toml, to install or fix Robot Framework and libraries (uv, pip, venv)."
 license: Apache-2.0
-compatibility: Requires one of uv (preferred), Python 3.10+ with venv and pip, or Poetry 1.8+; network access to PyPI. Installs robotcode[all]>=2.8 into the project environment, which the other Robot Framework skills and the rf-core hooks require.
+compatibility: Requires one of uv (preferred), Python 3.10+ with venv and pip, or Poetry 1.8+; network access to PyPI. Installs robotcode[all]>=2.9 into the project environment, which the other Robot Framework skills and the rf-core hooks require.
 metadata:
   author: manykarim
 ---
@@ -46,7 +46,7 @@ Don't switch a project to another tool unless the user asks. Converting `require
 | Package | Python |
 |---|---|
 | robotframework 7.5 | ≥ 3.8 |
-| robotframework-browser 20.x, robotframework-seleniumlibrary 6.9, robotcode 2.8, robotframework-robocop 9.x | ≥ 3.10 |
+| robotframework-browser 20.x, robotframework-seleniumlibrary 6.9, robotcode 2.9, robotframework-robocop 9.x | ≥ 3.10 |
 | RESTinstance 1.8 | ≥ 3.11 |
 | robotframework-PlatynUI (new_core pre-release) | ≥ 3.12 |
 
@@ -58,9 +58,9 @@ On Debian/Ubuntu, `python3.12 -m venv` needs the `python3.12-venv` package. uv a
 uv init --bare --python 3.12          # pyproject.toml only; --python avoids requires-python >= newest
 uv python pin 3.12                    # writes .python-version; without it uv may pick a newer Python
 uv add robotframework                 # then the test libraries, Step 4
-uv add --dev "robotcode[all]>=2.8"    # required: robotcode CLI (+ Robocop), see below
+uv add --dev "robotcode[all]>=2.9"    # required: robotcode CLI (+ Robocop), see below
 uv run robot --version                # "Robot Framework 7.5 (Python 3.12…)"; exit code 251 is normal here
-uv run robotcode --version            # "robotcode, version 2.8.…"
+uv run robotcode --version            # "robotcode, version 2.9.…"
 ```
 
 Commit `pyproject.toml`, `uv.lock` and `.python-version`. On another machine or in CI: `uv sync --locked`.
@@ -69,21 +69,22 @@ venv + pip and Poetry equivalents: `references/venv-pip.md`, `references/poetry.
 
 ## Required: robotcode in the project environment
 
-The other Robot Framework skills and the rf-core validation hooks run the robotcode CLI (`robotcode doc`, `robotcode analyze code`, `robotcode results`, `robotcode robot-debug`). Install it in every new or repaired setup, right after Robot Framework, with the tool the project uses. In an existing project, ask the user before installing:
+The other Robot Framework skills and the rf-core validation hooks run the robotcode CLI (`robotcode doc`, `robotcode analyze code`, `robotcode results`, and `robotcode session` to drive `robotcode repl` and `robotcode robot-debug` step by step). Install it in every new or repaired setup, right after Robot Framework, with the tool the project uses. In an existing project, ask the user before installing:
 
 | Tool (project signal) | Command |
 |---|---|
-| uv (`uv.lock`) | `uv add --dev "robotcode[all]>=2.8"` |
-| Poetry (`poetry.lock`) | `poetry add --group dev "robotcode[all]>=2.8"` |
-| PDM (`pdm.lock`) | `pdm add -dG dev "robotcode[all]>=2.8"` |
-| Hatch (`[tool.hatch]`) | add `robotcode[all]>=2.8` to the test environment's `dependencies` |
-| venv + pip | `pip install "robotcode[all]>=2.8"` (venv active; also add it to `requirements-dev.txt`) |
-| venv made by `uv venv` (no pip) | `uv pip install --python .venv "robotcode[all]>=2.8"` |
+| uv (`uv.lock`) | `uv add --dev "robotcode[all]>=2.9"` |
+| Poetry (`poetry.lock`) | `poetry add --group dev "robotcode[all]>=2.9"` |
+| PDM (`pdm.lock`) | `pdm add -dG dev "robotcode[all]>=2.9"` |
+| Hatch (`[tool.hatch]`) | add `robotcode[all]>=2.9` to the test environment's `dependencies` |
+| venv + pip | `pip install "robotcode[all]>=2.9"` (venv active; also add it to `requirements-dev.txt`) |
+| venv made by `uv venv` (no pip) | `uv pip install --python .venv "robotcode[all]>=2.9"` |
 
-- **`Error: No such command 'analyze'`** (or `doc`, `results`, …) means robotcode is installed without its extras: install `robotcode[all]` with the same command. Don't try other spellings of the command.
+- **`No such command 'analyze'`** (or `doc`, `results`, …), written `Error: No such command …` by robotcode 2.8 and `[ ERROR ] No such command …` by 2.9, means robotcode is installed without its extras: install `robotcode[all]` with the same command. Don't try other spellings of the command.
+- **`No such command 'session'`** with `robotcode --version` at 2.8.x means robotcode is too old, not that an extra is missing: ask the user, then run the same command (it requires `robotcode[all]>=2.9` and upgrades robotcode). Don't reinstall `robotcode[all]` at 2.8.
 
-- **Why `[all]`:** the base `robotcode` package only has `config` and `profiles`. The skills need the `runner` extra (`robot`, `discover`, `results`, `libdoc`), `analyze` (`analyze code`) and `repl` (`doc`, `repl`, `robot-debug`), and the hooks need Robocop. Only `[all]` brings all of them.
-- **Why ≥ 2.8:** `robotcode doc` (keyword lookup) first ships in 2.8. For an older install, run the same command again: it raises the lower bound and upgrades robotcode.
+- **Why `[all]`:** the base `robotcode` package only has `config` and `profiles`. The skills need the `runner` extra (`robot`, `discover`, `results`, `libdoc`), `analyze` (`analyze code`) and `repl` (`doc`, `repl`, `session`, `robot-debug`), and the hooks need Robocop. Only `[all]` brings all of them.
+- **Why ≥ 2.9:** `robotcode session`, which drives the REPL and the debugger step by step for an agent, first ships in 2.9 (`robotcode doc` in 2.8). For an older install, run the same command again: it raises the lower bound and upgrades robotcode, with no prerelease option.
 - **CI that only runs tests** can install `robotcode[runner]` instead.
 - Verify with `uv run robotcode --version` and `uv run robotcode discover info` (the Python and Robot Framework it reports must be the project's).
 - For how to drive robotcode (running, discovery, keyword docs, results, debugging), install the robotcode plugin from `robotcodedev/robotframework-agent-plugins` next to rf-core.
@@ -99,7 +100,7 @@ One row per library a plugin of this marketplace covers. The library's skill has
 | AppiumLibrary | `uv add robotframework-appiumlibrary` | Appium server and platform drivers via npm | `rf-appium` (plugin `rf-mobile`) |
 | RequestsLibrary | `uv add robotframework-requests` | Nothing | `rf-requests` (plugin `rf-api`) |
 | RESTinstance | `uv add RESTinstance` | Python ≥ 3.11 | `rf-restinstance` (plugin `rf-api`) |
-| PlatynUI (preview) | `uv add --prerelease allow robotframework-PlatynUI` | Pre-release install; Python ≥ 3.12 | `rf-platynui` (plugin `rf-desktop`) |
+| PlatynUI (preview) | `uv add "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15"` | Dev builds only; the range opts in to them; Python ≥ 3.12 | `rf-platynui` (plugin `rf-desktop`) |
 
 Poetry and pip forms, robotcode, and other packages: `references/libraries.md`.
 

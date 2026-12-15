@@ -60,15 +60,33 @@ jobs:
           # robotcode[all] (the documented prerequisite; it also brings
           # Robocop) lets the validation-hook tests run for real here
           # instead of skipping.
-          pip install robotframework pytest pyyaml "jsonschema>=4.18" "robotcode[all]>=2.8"
+          pip install robotframework pytest pyyaml "jsonschema>=4.18" "robotcode[all]>=2.9"
           pip install -e ./installer
+        shell: bash
+      - name: Smoke-test robotcode session
+        # robotcode-sessions: the subagents and skills drive the REPL and the
+        # debugger through `robotcode session` (robotcode 2.9). Start a REPL
+        # session, send one statement and stop it; the trap stops the session
+        # when a command fails, so no background session outlives the step.
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          out=$(robotcode session start repl --timeout 60)
+          echo "$out"
+          id=$(printf '%s\n' "$out" | sed -n 's/^Started session \([a-z]*-[0-9a-f]*\)\..*$/\1/p' | head -n 1)
+          test -n "$id"
+          trap 'robotcode session stop "$id" >/dev/null 2>&1 || true' EXIT
+          robotcode session send --timeout 60 "$id" 'Log    ok'
+          robotcode session stop "$id"
+          trap - EXIT
         shell: bash
       - name: Install PlatynUI (optional — rf-platynui keyword-fidelity test)
         # PlatynUI new_core requires Python 3.12+; the fidelity test skips when
         # it's absent, so this install is fail-soft (no-op on the 3.10 matrix
-        # leg or if the pre-release is unavailable). Pinned to the verified
-        # pre-release; prebuilt wheel, no Rust.
-        run: pip install "robotframework-PlatynUI==0.14.0.dev26" "platynui-cli==0.14.0.dev26" || echo "PlatynUI unavailable on this interpreter — rf-platynui fidelity test will skip"
+        # leg or if no build is available). The skill's version range: its
+        # .dev26 lower bound opts in to PlatynUI's dev builds, and a build PlatynUI
+        # deleted from PyPI is skipped; prebuilt wheel, no Rust.
+        run: pip install "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15" || echo "PlatynUI unavailable on this interpreter — rf-platynui fidelity test will skip"
         shell: bash
       - name: Install Browser Library (optional — rf-browser example and keyword checks)
         # Lets the rf-browser example dry runs and decision-table keyword checks
@@ -169,7 +187,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: |
-          pip install robotframework pytest pyyaml "jsonschema>=4.18" "robotcode[all]>=2.8"
+          pip install robotframework pytest pyyaml "jsonschema>=4.18" "robotcode[all]>=2.9"
           pip install -e ./installer
       - name: Copy the template and run the checks
         run: scripts/check-template.sh "$RUNNER_TEMP/template-check"
@@ -252,9 +270,9 @@ jobs:
         # `rfbrowser init`, browser, WebDriver or Appium server is needed.
         # robotcode[all] brings Robocop for the Run Keyword If check.
         run: |
-          pip install robotframework "robotcode[all]>=2.8" robotframework-browser robotframework-seleniumlibrary \
+          pip install robotframework "robotcode[all]>=2.9" robotframework-browser robotframework-seleniumlibrary \
             robotframework-appiumlibrary robotframework-requests RESTinstance \
-            "robotframework-PlatynUI==0.14.0.dev26" "platynui-cli==0.14.0.dev26"
+            "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15"
       - name: Resolve every keyword call with robotcode analyze code
         # --require-all: a skill whose library failed to import fails the job
         # instead of being skipped silently.

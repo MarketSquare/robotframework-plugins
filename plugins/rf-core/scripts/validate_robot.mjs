@@ -60,7 +60,7 @@
 // _python_env.mjs (VIRTUAL_ENV -> <cwd>/.venv -> python_runtime.json -> PATH);
 // robotcode, Robocop and Robot Framework are each optional — a missing tool
 // makes its tier a no-op. The one exception: when the robotcode tier can't run
-// because robotcode is missing, older than 2.8 or lacks its `analyze` extra, the
+// because robotcode is missing, older than 2.9 or lacks its `analyze` extra, the
 // agent is told once per session that the edit was not checked, with the install
 // command (rf-validation-hooks, "A disabled error check is announced once").
 // Copilot CLI passes only `decision`/`reason` to the model, so it gets the notice

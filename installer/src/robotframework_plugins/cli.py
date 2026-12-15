@@ -959,7 +959,7 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
             adapter.pretty,
         )
 
-    # 4. robotcode in the project environment (the plugins need robotcode[all]>=2.8).
+    # 4. robotcode in the project environment (the plugins need robotcode[all]>=2.9).
     state, line = _robotcode_env.summary(Path.cwd())
     table.add_row(
         "robotcode (project)",

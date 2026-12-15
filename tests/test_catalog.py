@@ -261,7 +261,7 @@ def _set_dependencies(root: Path, plugin: str, deps: list) -> None:
 
 @pytest.mark.parametrize(("plugin", "deps", "message"), [
     ("rf-stack", ["rf-core", "robotcode@some-other-marketplace"], "'robotcode@some-other-marketplace' names another marketplace"),
-    ("rf-stack", ["rf-core", {"name": "robotcode", "marketplace": "robotframework-agent-plugins", "version": ">=2.8.0"}],
+    ("rf-stack", ["rf-core", {"name": "robotcode", "marketplace": "robotframework-agent-plugins", "version": ">=2.9.0"}],
      "dependency 'robotcode' has a version range"),
     ("rf-web", ["rf-core", "robotcode@robotframework-agent-plugins"],
      "'robotcode@robotframework-agent-plugins' names another marketplace; only a dependency-only plugin may"),

@@ -2,7 +2,7 @@
 name: rf-bdd
 description: "Use for BDD in Robot Framework: Given/When/Then specs, step vocabularies, Gherkin or acceptance criteria to .robot, reviews."
 license: Apache-2.0
-compatibility: "Requires Python 3.8+ with robotframework>=7 and robotcode[all]>=2.8 (which includes Robocop) in the project environment; the examples need RF 7.3+."
+compatibility: "Requires Python 3.8+ with robotframework>=7 and robotcode[all]>=2.9 (which includes Robocop) in the project environment; the examples need RF 7.3+."
 metadata:
   author: manykarim
 ---

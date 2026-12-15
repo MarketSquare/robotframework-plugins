@@ -2,7 +2,7 @@
 # Created with:
 #   uv init --bare --python 3.12 && uv python pin 3.12
 #   uv add robotframework <test libraries>     # see the Step 4 table in rf-setup
-#   uv add --dev "robotcode[all]>=2.8"
+#   uv add --dev "robotcode[all]>=2.9"
 # Reproduce elsewhere with: uv sync --locked
 [project]
 name = "my-tests"
@@ -16,5 +16,5 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "robotcode[all]>=2.8.0",  # includes Robocop
+    "robotcode[all]>=2.9.0",  # includes Robocop
 ]

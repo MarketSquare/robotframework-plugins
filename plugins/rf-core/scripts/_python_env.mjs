@@ -146,13 +146,14 @@ export function findRobotcode(cwd, { withVersion = false } = {}) {
 }
 
 // The extras `robotcode[all]` brings, by the distribution that provides them,
-// and the commands each one adds (robotcode 2.8.0).
+// and the commands each one adds (robotcode 2.9.0).
 export const ROBOTCODE_EXTRAS = [
   { extra: "runner", dist: "robotcode-runner", commands: ["robot", "discover", "results", "libdoc"] },
   { extra: "analyze", dist: "robotcode-analyze", commands: ["analyze"] },
-  { extra: "repl", dist: "robotcode-repl", commands: ["doc", "repl", "robot-debug"] },
+  { extra: "repl", dist: "robotcode-repl", commands: ["doc", "repl", "session", "robot-debug"] },
 ];
-export const ROBOTCODE_MIN = "2.8";
+// 2.9 is the first version with `robotcode session`, which the subagents and skills use.
+export const ROBOTCODE_MIN = "2.9";
 
 const DIST_PROBE = [
   "import json",
@@ -209,10 +210,18 @@ export function robotcodeReadiness(cwd, py) {
   return { state, exe: rc?.exe ?? null, version, missingExtras, robocop };
 }
 
-// True when `version` ("2.8.0") is at least `min` ("2.8").
+// True when `version` is at least `min` ("2.9"). Only the release segments
+// count, each read as its leading integer, so a dev build of 2.9.0 ("2.9.0.dev264"
+// from Python packaging, "2.9.0-dev.264" from `robotcode --version`) meets 2.9:
+// it already has the commands the floor stands for.
+function releaseSegments(text) {
+  const release = String(text ?? "").trim().match(/^\d+(?:\.\d+)*/);
+  return release ? release[0].split(".").map(Number) : [];
+}
+
 export function versionAtLeast(version, min) {
-  const a = String(version ?? "").split(".").map(Number);
-  const b = String(min).split(".").map(Number);
+  const a = releaseSegments(version);
+  const b = releaseSegments(min);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     const x = a[i] || 0;
     const y = b[i] || 0;

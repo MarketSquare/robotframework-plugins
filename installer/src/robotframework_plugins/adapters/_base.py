@@ -421,7 +421,7 @@ ROBOTCODE_MARKETPLACE = "robotframework-agent-plugins"
 ROBOTCODE_REPO = "robotcodedev/robotframework-agent-plugins"
 ROBOTCODE_PLUGIN_ID = f"robotcode@{ROBOTCODE_MARKETPLACE}"
 #: Upstream tag the skill fallback is taken from (design D7); bumped per release.
-ROBOTCODE_PLUGIN_TAG = "robotcode--v2.8.0"
+ROBOTCODE_PLUGIN_TAG = "robotcode--v2.9.0"
 #: Dependency-only plugin that installs rf-core and robotcode together (Claude Code).
 STACK_PLUGIN = "rf-stack"
 

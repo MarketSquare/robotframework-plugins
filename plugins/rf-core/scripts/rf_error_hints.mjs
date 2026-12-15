@@ -75,8 +75,20 @@ const SIGNATURES = [
       "can't see the project's libraries. See the rf-setup skill.",
   },
   {
+    // robotcode 2.8 writes `Error: No such command 'x'.`, 2.9 and later `[ ERROR ] No such command 'x'.`
+    // `session` comes with robotcode 2.9: missing on 2.8, or on 2.9 without the `repl` extra.
+    kind: "robotcode-session",
+    robotcodeOnly: true,
+    re: /(?:Error:|\[ ERROR \]) No such command '(session)'/,
+    hint: (_name, cwd) =>
+      "`robotcode session` needs robotcode 2.9 or later with the `repl` extra: robotcode here is older, " +
+      `or installed without its extras. Ask the user, then install it into the project environment: ${installAdviceText(cwd)}. ` +
+      "Until then, pipe a fixed command sequence into `robotcode robot-debug` or `robotcode repl`.",
+  },
+  {
     kind: "robotcode-extra",
-    re: /Error: No such command '(analyze|doc|repl|robot|results|discover|robot-debug|libdoc|rebot|testdoc)'/,
+    robotcodeOnly: true,
+    re: /(?:Error:|\[ ERROR \]) No such command '(analyze|doc|repl|robot|results|discover|robot-debug|libdoc|rebot|testdoc)'/,
     hint: (name, cwd) =>
       `robotcode has no '${name}' command because it is installed without its extras. ` +
       `Install robotcode[all] into the project environment (ask the user first): ${installAdviceText(cwd)}. ` +
@@ -119,9 +131,13 @@ function main() {
     try { seen = new Set(JSON.parse(readFileSync(marker, "utf-8")).map(String)); } catch { /* none yet */ }
   }
 
+  // `No such command` comes from many Click-based tools: hint only for robotcode's.
+  const fromRobotcode = /\brobotcode\b/.test(input.command) || /Usage: robotcode\b/.test(text);
+
   const hints = [];
   for (const sig of SIGNATURES) {
     if (seen.has(sig.kind)) continue;
+    if (sig.robotcodeOnly && !fromRobotcode) continue;
     const m = sig.re.exec(text);
     if (!m) continue;
     const name = (m[1] ?? "").slice(0, MAX_NAME);

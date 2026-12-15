@@ -66,7 +66,9 @@ python-path belong to `rf-setup`.
 | Mobile tests | `rf-appium` (plugin `rf-mobile`) |
 | Desktop tests | `rf-platynui` (plugin `rf-desktop`) |
 | Keyword names and arguments | `robotcode doc keyword <Library> "<Keyword>"` |
-| Running, reading results, stepping through a test | `robotcode robot -bl`, `robotcode results`, `robotcode robot-debug` (robotcode plugin) |
+| Running, reading results | `robotcode robot -bl`, `robotcode results` (robotcode plugin) |
+| Stepping through a test | a debug session: `robotcode session start debug -bl "<longname>"`, `robotcode session send`, `robotcode session stop` (robotcode plugin) |
+| Trying keywords step by step against the running system | a REPL session: `robotcode session start repl` (robotcode plugin) |
 
 A library skill ships in a technology plugin that may not be installed. When the one you need is not available, name its plugin and suggest installing it; don't continue from memory for library-specific details.
 

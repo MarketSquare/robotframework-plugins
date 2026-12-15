@@ -75,7 +75,7 @@ The plugins build on the RobotCode project's `robotcode` plugin, which teaches t
 File-mode installs make no network call, so they copy the robotcode skill only when you say where it comes from:
 
 ```bash
-git clone --depth 1 --branch robotcode--v2.8.0 https://github.com/robotcodedev/robotframework-agent-plugins
+git clone --depth 1 --branch robotcode--v2.9.0 https://github.com/robotcodedev/robotframework-agent-plugins
 robotframework-plugins install --agent opencode --robotcode-source ./robotframework-agent-plugins   # a local clone: no network
 robotframework-plugins install --agent opencode --robotcode-source https://git.example.com/mirror/robotframework-agent-plugins
 robotframework-plugins install --agent opencode --robotcode-source github                          # downloads the tag's archive

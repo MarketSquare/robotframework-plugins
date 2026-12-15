@@ -44,6 +44,9 @@ _ALLOWED_SETTINGS = ("Documentation", "Tags", "Setup", "Teardown", "Template", "
 #: and the ``*.egg-info`` that ``uv run`` builds for the fixture project).
 _IGNORED_DIRS = {"results", "__pycache__", "node_modules", "grader-out"}
 _IGNORED_FILES = {"output.xml", "log.html", "report.html"}
+#: Files a tool creates in a project that has none: ``uv run`` writes ``uv.lock``.
+#: Ignored only when added; a change to a fixture's own lock file still counts.
+_TOOL_CREATED_FILES = {"uv.lock"}
 
 #: A findings line: ``L1 — tests/loans.robot:8 — …`` (also ``- **L1** – file:8-9 - …``,
 #: ``S2 · L1 — …``, ``W3/W12 — …``). The ID part is captured, the location must name
@@ -322,11 +325,12 @@ def changed_files(fixture_dir: Path, workspace: Path) -> list[str]:
     """Files added, removed or modified in ``workspace`` relative to ``fixture_dir``.
 
     Hidden directories (``.claude``, ``.robotcode_cache``), ``results/``, caches
-    and Robot Framework output files are ignored.
+    and Robot Framework output files are ignored, and so is a ``uv.lock`` that
+    ``uv run`` created in a fixture without one.
     """
     want, got = _project_files(fixture_dir), _project_files(workspace)
     return sorted(
-        [f"added {p}" for p in got.keys() - want.keys()]
+        [f"added {p}" for p in got.keys() - want.keys() if p not in _TOOL_CREATED_FILES]
         + [f"removed {p}" for p in want.keys() - got.keys()]
         + [f"modified {p}" for p in want.keys() & got.keys() if want[p] != got[p]]
     )

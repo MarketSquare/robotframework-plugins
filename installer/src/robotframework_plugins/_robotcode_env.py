@@ -18,8 +18,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-REQUIREMENT = "robotcode[all]>=2.8"
-MIN_VERSION = (2, 8)
+REQUIREMENT = "robotcode[all]>=2.9"
+MIN_VERSION = (2, 9)
 EXTRAS = {"runner": "robotcode-runner", "analyze": "robotcode-analyze", "repl": "robotcode-repl"}
 _MARKERS = ("pyproject.toml", "uv.lock", "poetry.lock", "pdm.lock", ".venv", "requirements.txt")
 _PROBE = (
@@ -151,7 +151,7 @@ def summary(cwd: Path, env: dict[str, str] | None = None) -> tuple[Readiness, st
         return r, f"no project Python found; install {REQUIREMENT} into the project environment: {advice.text}"
     problem = {
         "missing": "not installed in the project environment",
-        "old": f"{r.version} is older than 2.8",
+        "old": f"{r.version} is older than 2.9",
         "partial": f"{r.version} without the extras {', '.join(r.missing_extras)}",
     }[r.state]
     return r, f"robotcode {problem}; install {REQUIREMENT}: {advice.text}"

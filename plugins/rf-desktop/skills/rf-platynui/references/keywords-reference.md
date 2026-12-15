@@ -1,6 +1,6 @@
 # PlatynUI.BareMetal — Keyword Reference
 
-Complete keyword surface of `Library    PlatynUI.BareMetal` (verified against `robotframework-PlatynUI==0.14.0.dev26`, library version `0.14.0-dev.26`, scope `SUITE`, doc format `ROBOT`). **32 keywords, all documented**; `Get Attribute` is a deprecated alias of `Get Attribute Value`.
+Complete keyword surface of `Library    PlatynUI.BareMetal` (verified against `robotframework-PlatynUI` 0.14.0.dev26 and 0.14.0.dev93, the same 32 keywords, scope `SUITE`, doc format `ROBOT`). **32 keywords, all documented**; `Get Attribute` is a deprecated alias of `Get Attribute Value`.
 
 > The high-level `PlatynUI` library is a placeholder (`Dummy Keyword` only). Use `BareMetal`.
 

@@ -2,7 +2,7 @@
 
 ## Verified against
 
-This skill was authored and verified against **`robotframework-PlatynUI==0.14.0.dev26`** (library version `0.14.0-dev.26`, the `new_core` rewrite). PlatynUI is **preview/pre-release** — keyword names, CLI output, and platform behavior may change before a stable release. Re-verify with the keyword-fidelity test when bumping versions.
+This skill was authored against **`robotframework-PlatynUI` 0.14.0.dev26** and verified on the builds up to **0.14.0.dev93** (2026-12-15; the `BareMetal` keyword list is the same), the `new_core` rewrite. It installs with the range `robotframework-PlatynUI>=0.14.0.dev26,<0.15`. PlatynUI is **preview/pre-release** — keyword names, CLI output, and platform behavior may change before a stable release. Re-verify with the keyword-fidelity test when bumping versions.
 
 ## Which library to use
 
@@ -17,10 +17,10 @@ This skill was authored and verified against **`robotframework-PlatynUI==0.14.0.
 
 | Install | Version | `PlatynUI` lib | `PlatynUI.BareMetal` |
 |---------|---------|----------------|----------------------|
-| Unpinned, no pre-release opt-in | `0.9.2` (old stable) | 19 keywords, **1 documented** | **absent** |
-| Pre-release opt-in (`--prerelease allow` / pip `--pre`) or `==0.14.0.dev26` | `0.14.0.dev26` (new_core) | placeholder (1 `Dummy Keyword`) | **32 keywords, all documented** (`Get Attribute` is a deprecated alias) |
+| No version range | `0.9.2` (old stable) | 19 keywords, **1 documented** | **absent** |
+| `robotframework-PlatynUI>=0.14.0.dev26,<0.15` | newest 0.14.0.dev* (new_core) | placeholder (1 `Dummy Keyword`) | **32 keywords, all documented** (`Get Attribute` is a deprecated alias) |
 
-The old `0.9.2` is a genuinely different library — different keywords, almost no docs. If an agent or user reports keywords that don't match this skill (or "no BareMetal"), they almost certainly installed `0.9.2`. Fix: opt into pre-releases (`--prerelease allow` / pip `--pre`) or pin.
+The old `0.9.2` is a genuinely different library — different keywords, almost no docs. If an agent or user reports keywords that don't match this skill (or "no BareMetal"), they almost certainly installed `0.9.2`. Fix: install with the range `robotframework-PlatynUI>=0.14.0.dev26,<0.15`.
 
 ## Semantic actions are direction, not API
 

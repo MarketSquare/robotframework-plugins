@@ -276,8 +276,28 @@ def test_browser_troubleshooting_has_no_pip_reinstall(chan):
 def test_platynui_prerelease_uv_form(chan):
     text = (SKILL_DIRS[chan, "platynui"] / "SKILL.md").read_text(encoding="utf-8")
     body = section(text, r"Installation")
-    assert re.search(r"uv add (--prerelease allow robotframework-PlatynUI|robotframework-PlatynUI==0\.12\.0\.dev)", body)
+    # library-skill-install-guidance "uv-form pin and footgun warning": a range with a dev lower bound
+    assert re.search(r'uv add "robotframework-PlatynUI(\[[a-z,]+\])?>=0\.14\.0\.dev\d+,<0\.15"', body)
     assert "0.9.2" in body and "BareMetal" in body
+
+
+@pytest.mark.parametrize("chan", ["root", "plugin"])
+def test_platynui_no_exact_dev_pin_or_global_opt_in(chan):
+    """library-skill-install-guidance "No exact dev pin or global opt-in"."""
+    skill = SKILL_DIRS[chan, "platynui"]
+    for md in [skill / "SKILL.md", *sorted((skill / "references").glob("*.md")), *sorted(skill.rglob("*.robot"))]:
+        for line in md.read_text(encoding="utf-8").splitlines():
+            assert "robotframework-PlatynUI==" not in line, (md.name, line)
+            if "--prerelease allow" in line or "--pre " in line:
+                assert re.search(r"(?i)no `--prerelease allow`|without `--prerelease allow`|don't|not", line), (md.name, line)
+
+
+def test_repository_uses_the_platynui_range():
+    """library-skill-install-guidance "Repository uses the same range"."""
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("pyproject.toml", ".github/workflows/ci.yml", "eval/fixtures/sut-platynui/pyproject.toml"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert ">=0.14.0.dev26,<0.15" in text and "PlatynUI==" not in text and "platynui-cli==" not in text, rel
 
 
 # --- (h): negative fixture -------------------------------------------------

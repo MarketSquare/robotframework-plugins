@@ -301,7 +301,7 @@ def test_frontmatter_and_layout() -> None:
     assert fm["license"] == "Apache-2.0"
     compat = fm["compatibility"]
     assert len(compat) <= 500
-    for word in ("Python", "robotframework>=7", "version-gated", "robotcode[all]>=2.8"):
+    for word in ("Python", "robotframework>=7", "version-gated", "robotcode[all]>=2.9"):
         assert word in compat, word
     # Skills carry no version; the plugin carries the release version (release-train).
     assert fm["metadata"]["author"] and "version" not in fm["metadata"]
