@@ -143,9 +143,9 @@ def _frontmatter_field(md: Path, field: str) -> str:
 
 @pytest.mark.parametrize("md", sorted(ROOT.glob("plugins/*/skills/*/SKILL.md")), ids=lambda p: p.parent.name)
 def test_skills_running_robotcode_declare_it(md: Path) -> None:
-    """robotcode-prerequisite: a skill that runs robotcode names robotcode[all]>=2.8."""
+    """robotcode-prerequisite: a skill that runs robotcode names robotcode[all]>=2.9."""
     if "robotcode " not in md.read_text(encoding="utf-8").split("\n---", 1)[1]:
         pytest.skip("skill runs no robotcode command")
     compat = _frontmatter_field(md, "compatibility")
-    assert "robotcode[all]>=2.8" in compat, md.parent.name
+    assert "robotcode[all]>=2.9" in compat, md.parent.name
     assert len(compat) <= 500, (md.parent.name, len(compat))

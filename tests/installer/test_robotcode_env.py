@@ -45,8 +45,8 @@ def _stub_venv(project: Path, dists: dict | None) -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
 
 
-ALL = {"robotcode": "2.8.0", "robotframework": "7.3", "robotcode-runner": "2.8.0",
-       "robotcode-analyze": "2.8.0", "robotcode-repl": "2.8.0"}
+ALL = {"robotcode": "2.9.0", "robotframework": "7.3", "robotcode-runner": "2.9.0",
+       "robotcode-analyze": "2.9.0", "robotcode-repl": "2.9.0"}
 
 
 @posix_only
@@ -55,6 +55,8 @@ ALL = {"robotcode": "2.8.0", "robotframework": "7.3", "robotcode-runner": "2.8.0
     ({**ALL, "robotcode-runner": None, "robotcode-analyze": None, "robotcode-repl": None}, "partial",
      ("runner", "analyze", "repl")),
     ({**ALL, "robotcode": "2.7.0"}, "old", ()),
+    ({**ALL, "robotcode": "2.8.0"}, "old", ()),
+    ({**ALL, "robotcode": "2.9.0.dev264"}, "ready", ()),
     (ALL, "ready", ()),
 ])
 def test_readiness(tmp_path: Path, dists: dict, state: str, missing: tuple) -> None:
@@ -79,7 +81,7 @@ def test_doctor_reports_the_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     main(["doctor"])
     row = next(ln for ln in capsys.readouterr().out.splitlines() if "robotcode (project)" in ln)
     assert "warn" in row and "not installed" in row
-    assert 'uv add --dev "robotcode[all]>=2.8"' in row
+    assert 'uv add --dev "robotcode[all]>=2.9"' in row
 
 
 @posix_only
@@ -93,4 +95,4 @@ def test_install_reports_robotcode(tmp_path: Path, fake_home: Path, capsys: pyte
     assert main(["install", "--agent", "opencode", "--scope", "project", "--project", str(project), "--yes"]) == 0
     out = " ".join(capsys.readouterr().out.split())
     assert "robotcode: robotcode not installed in the project environment" in out
-    assert 'poetry add --group dev "robotcode[all]>=2.8"' in out
+    assert 'poetry add --group dev "robotcode[all]>=2.9"' in out

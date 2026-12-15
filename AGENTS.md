@@ -78,6 +78,7 @@ The [`robotcode` CLI](https://robotcode.io/guides/cli/) is the core of the Robot
 | Read a finished run's results | `robotcode results` | [Analyzing results](https://robotcode.io/guides/cli/analyzing-results/) |
 | Run keywords step by step | `robotcode repl` | [REPL](https://robotcode.io/guides/cli/repl/) |
 | Debug a failing suite | `robotcode robot-debug` | [Debugging](https://robotcode.io/guides/cli/robot-debug/) |
+| Drive the REPL or a debug run step by step from an agent whose shell can't write to a running command (robotcode 2.9) | `robotcode session start repl`, `robotcode session start debug`, then `send` and `stop` | [Sessions](https://robotcode.io/guides/cli/sessions/) |
 | Keyword and library documentation | `robotcode doc keyword`, `robotcode doc keywords` | [Browsing documentation](https://robotcode.io/guides/cli/browsing-documentation/) |
 | Run through a wrapper (e.g. `uv run`) | `robotcode --wrapper …` | [Wrapper](https://robotcode.io/guides/cli/wrapper/) |
 | Settings and profiles from `robot.toml` | `robotcode config`, `robotcode profiles` | [Profiles](https://robotcode.io/guides/robot-toml/profiles/) |

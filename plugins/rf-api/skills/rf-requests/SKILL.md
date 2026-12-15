@@ -2,7 +2,7 @@
 name: rf-requests
 description: "Use first, before answering, for RF HTTP API tests with RequestsLibrary: sessions."
 license: Apache-2.0
-compatibility: Requires Python 3.10+, robotframework>=7, robotcode[all]>=2.8 and robotframework-requests in the project environment.
+compatibility: Requires Python 3.10+, robotframework>=7, robotcode[all]>=2.9 and robotframework-requests in the project environment.
 metadata:
   author: manykarim
 ---

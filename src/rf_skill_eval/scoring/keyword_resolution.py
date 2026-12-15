@@ -6,7 +6,7 @@ without a device, PlatynUI without a desktop session), but installs and loads:
 
 - ``robotcode analyze code`` resolves every call against the libraries in the
   grader environment. ``KeywordNotFound``, argument errors and failed imports
-  fail the check.
+  (``IMPORT_FAILURE_CODES``, or a 2.8 ``DataError`` "Importing …") fail the check.
 - ``min_calls`` counts the library calls the tests and suite/test fixtures
   reach: a direct library call counts once, and a user-keyword call counts the
   library calls in that keyword's body, recursively (memoised; a keyword
@@ -135,7 +135,21 @@ def analyze(targets: list[Path], cwd: Path, cache_dir: Path | None = None) -> li
     return found
 
 
+# robotcode 2.9 gives failed imports codes of their own; 2.8 reported a missing
+# library as a `DataError` starting with "Importing ". A library or variable file
+# that raises while it is imported is `ImportContainsErrors` in both versions.
+# `VariableNeedsPythonEvaluation` (2.9, a warning) is neither an import failure nor
+# an argument error.
+IMPORT_FAILURE_CODES = frozenset({
+    "LibraryNotFound", "ResourceNotFound", "VariablesNotFound",
+    "LibraryImportFailed", "ResourceImportFailed", "VariablesImportFailed",
+    "ImportContainsErrors",
+})
+
+
 def is_import_failure(diag: Diagnostic) -> bool:
+    if diag.code in IMPORT_FAILURE_CODES:
+        return True
     return diag.code == "DataError" and diag.message.startswith("Importing ")
 
 

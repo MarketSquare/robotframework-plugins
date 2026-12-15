@@ -12,15 +12,15 @@ That one step works on Claude Code 2.1.275 or later. The commands for other agen
 
 ## Requires robotcode
 
-Install `robotcode[all]>=2.8` in the project's Python environment, next to Robot Framework. Don't use `uvx`, `pipx` or `uv tool` for it: an isolated robotcode cannot see the project's libraries.
+Install `robotcode[all]>=2.9` in the project's Python environment, next to Robot Framework. Don't use `uvx`, `pipx` or `uv tool` for it: an isolated robotcode cannot see the project's libraries.
 
 ```bash
-uv add --dev "robotcode[all]>=2.8"                 # uv
-poetry add --group dev "robotcode[all]>=2.8"       # Poetry
-pip install "robotcode[all]>=2.8"                  # venv + pip (venv active)
+uv add --dev "robotcode[all]>=2.9"                 # uv
+poetry add --group dev "robotcode[all]>=2.9"       # Poetry
+pip install "robotcode[all]>=2.9"                  # venv + pip (venv active)
 ```
 
-The `all` extra is needed because it is the only one that brings everything the skills and hooks run: `runner` (`robot`, `discover`, `results`, `libdoc`), `analyze` (`analyze code`), `repl` (`doc`, `repl`, `robot-debug`) and Robocop. A CI job that only runs tests can use `robotcode[runner]`. The `rf-setup` skill installs it for you.
+The `all` extra is needed because it is the only one that brings everything the skills and hooks run: `runner` (`robot`, `discover`, `results`, `libdoc`), `analyze` (`analyze code`), `repl` (`doc`, `repl`, `session`, `robot-debug`) and Robocop. 2.9 is the first version with `robotcode session`, which the subagents use to step through a test. A CI job that only runs tests can use `robotcode[runner]`. The `rf-setup` skill installs it for you.
 
 ## Recommended companion: the robotcode plugin
 

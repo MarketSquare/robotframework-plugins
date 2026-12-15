@@ -43,7 +43,7 @@ silent no-op when it isn't installed. `robotcode[all]` also brings Robocop,
 which the advisory tiers use:
 
 ```bash
-uv add --dev "robotcode[all]>=2.8"        # project environment (see the rf-setup skill)
+uv add --dev "robotcode[all]>=2.9"        # project environment (see the rf-setup skill)
 ```
 
 ### Tier 1 + 2 — per file, on every write (`validate_robot.mjs`)
@@ -232,7 +232,8 @@ After every Bash command it scans the output (first 20 000 characters) for Robot
 | `Resolving variable '…' failed` | scope, import order, `$var` in expressions (rf-language) |
 | `Importing library '…' failed` | install into the project environment (rf-setup) |
 | `robotcode: command not found`, `No module named robotcode` | robotcode is missing: ask the user, then install `robotcode[all]` with the project's command (rf-setup) |
-| `Error: No such command '…'` from robotcode | robotcode lacks that extra: install `robotcode[all]`; don't retry other spellings |
+| `Error: No such command '…'` (robotcode 2.8) or `[ ERROR ] No such command '…'` (2.9) from robotcode | robotcode lacks that extra: install `robotcode[all]`; don't retry other spellings |
+| `No such command 'session'` from robotcode, in either form | `robotcode session` needs robotcode 2.9 or later with the `repl` extra: install `robotcode[all]>=2.9`; until then pipe a fixed command sequence into `robotcode robot-debug` or `robotcode repl` |
 
 It never blocks. It always exits 0, and unrelated or malformed input produces no output.
 
@@ -326,7 +327,7 @@ is a shipped skill or subagent.
 
 At `SessionStart` it reports the Robot Framework version and interpreter
 (same resolution as above, from the event's `cwd`), whether robotcode is ready —
-version 2.8 or later with the `runner`, `analyze` and `repl` extras, read from the
+version 2.9 or later with the `runner`, `analyze` and `repl` extras, read from the
 installed distributions; without them the error check on edit is disabled — whether
 the robotcode plugin is installed (recommended companion), whether Robocop is
 available (deprecation and formatting advice), and which library packages are

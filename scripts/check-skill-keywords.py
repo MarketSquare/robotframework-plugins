@@ -347,6 +347,23 @@ def _bare(name: str) -> str:
         *SKILL_LIBRARIES.values(), *STANDARD_LIBRARIES) else strip_prefix(name)
 
 
+def classify(code: str, message: str) -> str | None:
+    """The finding kind for one `robotcode analyze code` diagnostic, or None.
+
+    Failed imports are not this check's business: robotcode 2.8 reports them as a
+    `DataError` starting with "Importing", 2.9 with codes of their own
+    (`LibraryNotFound`, `ImportContainsErrors`, ...); neither is a finding here.
+    `VariableNeedsPythonEvaluation` (2.9) isn't either.
+    """
+    if code == "KeywordNotFound":
+        return "UNKNOWN"
+    if code == "DeprecatedKeyword":
+        return "DEPRECATED"
+    if code == "DataError" and _ARG_ERROR.search(message) and not message.startswith("Importing"):
+        return "ARGS"
+    return None
+
+
 def check_skill(skill: str, skill_dir: Path, library: str,
                           condition_inputs: dict[str, str] | None) -> tuple[list[Finding], int]:
     docs: dict[str, str] = {}
@@ -376,14 +393,15 @@ def check_skill(skill: str, skill_dir: Path, library: str,
                 code, message = str(d.get("code") or ""), str(d.get("message") or "").splitlines()[0]
                 quoted = _QUOTED.search(message)
                 keyword = _bare(quoted.group(1)) if quoted else ""
-                if code == "KeywordNotFound":
+                kind = classify(code, message)
+                if kind == "UNKNOWN":
                     if keyword and not is_variable(keyword) and looks_like_keyword(keyword):
                         findings.append(Finding(skill, origin[0], origin[1], "UNKNOWN", keyword, suggest(keyword)))
-                elif code == "DeprecatedKeyword":
+                elif kind == "DEPRECATED":
                     # RobotCode's message drops the reason (robotcode issue draft 3); the short doc keeps it.
                     detail = short_docs.get(normalize(keyword), "").replace("\n", " ") or message
                     findings.append(Finding(skill, origin[0], origin[1], "DEPRECATED", keyword, detail))
-                elif code == "DataError" and _ARG_ERROR.search(message) and not message.startswith("Importing"):
+                elif kind == "ARGS":
                     findings.append(Finding(skill, origin[0], origin[1], "ARGS", keyword, message))
         robocop = subprocess.run([shutil.which("robocop") or "robocop", "check", "--no-cache", *ROBOCOP_FORMAT,
                                   "--select", "DEPR08", "."],

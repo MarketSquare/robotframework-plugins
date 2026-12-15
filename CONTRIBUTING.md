@@ -112,6 +112,8 @@ python -m pytest plugins/rf-core/tests/ -v          # one plugin
 python -m pytest plugins/rf-core/tests/test_hook_scripts.py -v   # needs robotcode[all] for the validation tiers
 ```
 
+PlatynUI is required as a range of dev builds (`robotframework-PlatynUI>=0.14.0.dev26,<0.15`), and PlatynUI deletes old dev builds from PyPI. When `uv sync --locked` fails because the locked build is gone, run `uv lock --upgrade-package robotframework-PlatynUI` and commit the new `uv.lock`.
+
 In a PR, CI runs the shared tests plus the tests of each plugin the change touches, and of the plugins that depend on it; a change outside `plugins/` runs every plugin's tests (`scripts/select-plugin-tests.py`).
 
 ### Skill evaluations

@@ -261,3 +261,30 @@ def test_summary_reports_sites_and_counted_calls(ws: Path) -> None:
     assert status == "failed"
     assert "calls=7 library_calls=5 counted_library_calls=5" in details
     assert "(counted through user keywords)" in details
+
+
+# --- robotcode 2.9 diagnostic codes (robotcode-sessions, task 2.2) -------------
+# Recorded with robotcode 2.9.0 `analyze code` on 2026-12-15: a missing library,
+# resource or variables file, a library and a variables file that raise on import,
+# inline Python in an import path, a wrong argument count, an unknown keyword and
+# variable, and an unclosed FOR.
+_CODES_290 = [
+    ("LibraryNotFound", "Importing library 'NoSuchLib' failed: ModuleNotFoundError", True),
+    ("ImportContainsErrors", "Import definition contains errors.", True),
+    ("ResourceNotFound", "Resource file 'missing.resource' does not exist.", True),
+    ("VariablesNotFound", "Variable file 'missing_vars.py' does not exist.", True),
+    ("VariableNeedsPythonEvaluation", "Replacing variables from setting 'Variables' failed", False),
+    ("DataError", "Keyword 'BuiltIn.Should Be Equal' expected 2 to 10 arguments, got 0.", False),
+    ("KeywordNotFound", "No keyword with name 'Nope Keyword' found.", False),
+    ("VariableNotFound", "Variable '${undefined}' not found.", False),
+    ("ModelError", "FOR loop must have closing END.", False),
+    # robotcode 2.8 shape of a missing library
+    ("DataError", "Importing test library 'NoSuchLib' failed: ModuleNotFoundError", True),
+]
+
+
+@pytest.mark.parametrize(("code", "message", "expected"), _CODES_290, ids=[c[0] for c in _CODES_290])
+def test_import_failure_codes_of_robotcode_29(code: str, message: str, expected: bool) -> None:
+    from rf_skill_eval.scoring.keyword_resolution import Diagnostic, is_import_failure
+
+    assert is_import_failure(Diagnostic("t.robot", 1, code, message, 1)) is expected

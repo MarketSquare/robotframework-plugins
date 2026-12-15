@@ -150,7 +150,7 @@ def test_frontmatter_and_layout() -> None:
     assert fm["name"] == "rf-bdd" == SKILL.name
     assert fm["license"] == "Apache-2.0"
     compat = fm["compatibility"]
-    for needle in ("Python 3.8", "robotframework>=7", "robotcode[all]>=2.8"):
+    for needle in ("Python 3.8", "robotframework>=7", "robotcode[all]>=2.9"):
         assert needle in compat, needle
     assert fm["metadata"].get("author") and "version" not in fm["metadata"]
     assert "allowed-tools" not in fm

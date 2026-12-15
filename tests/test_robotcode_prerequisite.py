@@ -16,8 +16,8 @@ ISOLATED = re.compile(r"uvx robotcode|pipx (install|run) robotcode|uv tool insta
 @pytest.mark.parametrize("readme", READMES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_readme_states_requirement_and_extras(readme: Path) -> None:
     text = readme.read_text(encoding="utf-8")
-    for cmd in ('uv add --dev "robotcode[all]>=2.8"', 'poetry add --group dev "robotcode[all]>=2.8"',
-                'pip install "robotcode[all]>=2.8"'):
+    for cmd in ('uv add --dev "robotcode[all]>=2.9"', 'poetry add --group dev "robotcode[all]>=2.9"',
+                'pip install "robotcode[all]>=2.9"'):
         assert cmd in text, cmd
     for extra in ("`runner`", "`analyze`", "`repl`", "Robocop", "robotcode[runner]"):
         assert extra in text, extra
@@ -140,3 +140,54 @@ def test_readme_restricted_marketplace_routes() -> None:
     for needle in ("Allow the upstream marketplace", "Mirror it internally", "plain files", "RobotCode extension",
                    "`rf-core` alone", "strictKnownMarketplaces", "requirements.toml", "pluginControls", "policies"):
         assert needle in section, needle
+
+
+def _ci_workflow() -> dict:
+    import yaml
+
+    return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+
+
+def test_ci_installs_robotcode_29() -> None:
+    """robotcode-prerequisite "CI installs": every robotcode install line asks for 2.9."""
+    lines = [line for job in _ci_workflow()["jobs"].values() for step in job.get("steps", [])
+             for line in str(step.get("run", "")).splitlines() if "robotcode[" in line and "install" in line]
+    assert len(lines) == 3, lines
+    for line in lines:
+        assert '"robotcode[all]>=2.9"' in line, line
+
+
+def test_ci_smoke_tests_a_session() -> None:
+    """robotcode-prerequisite "CI installs": a step starts, uses and stops a REPL session."""
+    steps = {s.get("name"): s for s in _ci_workflow()["jobs"]["test"]["steps"]}
+    run = steps["Smoke-test robotcode session"]["run"]
+    for part in ("robotcode session start repl", "robotcode session send", "'Log    ok'",
+                 "robotcode session stop", "trap "):
+        assert part in run, part
+
+
+OLD_FLOOR = re.compile(r">=2\.8\b|2\.8 or later|older than 2\.8|robotcode--v2\.8|MIN_VERSION = \(2, 8\)")
+
+
+def test_one_robotcode_floor_everywhere() -> None:
+    """robotcode-prerequisite "One floor everywhere": 2.9 in shipped texts, hooks, installer and tests."""
+    roots = [ROOT / "plugins", ROOT / "installer" / "src", ROOT / "installer" / "README.md", ROOT / "README.md",
+             ROOT / "tests", ROOT / "scripts", ROOT / "AGENTS.md", ROOT / "pyproject.toml"]
+    skip_parts = {"evals", "_assets", "__pycache__", "node_modules"}
+    offenders = []
+    for root in roots:
+        files = [root] if root.is_file() else [p for p in root.rglob("*") if p.is_file()]
+        for path in files:
+            if skip_parts & set(path.relative_to(ROOT).parts) or path.suffix in {".pyc", ".png", ".jpg", ".zip"}:
+                continue
+            if path == Path(__file__):
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            offenders += [f"{path.relative_to(ROOT)}:{n}" for n, line in enumerate(text.splitlines(), 1)
+                          if OLD_FLOOR.search(line)]
+    assert offenders == []
+    env = (ROOT / "plugins" / "rf-core" / "scripts" / "_python_env.mjs").read_text(encoding="utf-8")
+    assert 'export const ROBOTCODE_MIN = "2.9";' in env

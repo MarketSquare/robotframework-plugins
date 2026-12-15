@@ -55,7 +55,7 @@ dev = [
     "jsonschema>=4.18",
     # Validation tooling exercised by the hook tests. robotcode is the
     # documented prerequisite of the skills and the error tier of the hooks.
-    "robotcode[all]>=2.8",
+    "robotcode[all]>=2.9",
     "robotframework-robocop>=8",
     # Target libraries of the library skills. scripts/check-skill-keywords.py
     # resolves every keyword the skills teach against their libdoc, so a
@@ -65,8 +65,7 @@ dev = [
     "robotframework-appiumlibrary",
     "robotframework-requests",
     "RESTinstance",
-    "robotframework-PlatynUI==0.14.0.dev26",
-    "platynui-cli==0.14.0.dev26",
+    "robotframework-PlatynUI[cli]>=0.14.0.dev26,<0.15",
 ]
 
 [project.scripts]

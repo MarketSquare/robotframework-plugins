@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-export const ROBOTCODE_REQ = "robotcode[all]>=2.8";
+export const ROBOTCODE_REQ = "robotcode[all]>=2.9";
 
 function readText(path) {
   try {
@@ -88,7 +88,7 @@ export function installAdviceText(cwd, env = process.env) {
 const EXTRA_COMMANDS = {
   runner: "robot/discover/results",
   analyze: "analyze code",
-  repl: "doc/repl/robot-debug",
+  repl: "doc/repl/session/robot-debug",
 };
 
 /**
@@ -98,7 +98,7 @@ const EXTRA_COMMANDS = {
 export function robotcodeProblem(readiness) {
   const r = readiness ?? { state: "missing" };
   if (r.state === "missing") return "robotcode is not installed in the project environment";
-  if (r.state === "old") return `robotcode ${r.version} is older than 2.8 (\`robotcode doc\` needs 2.8)`;
+  if (r.state === "old") return `robotcode ${r.version} is older than 2.9 (\`robotcode session\` needs 2.9)`;
   if (r.state === "partial") {
     const what = r.missingExtras.map((e) => `${e} (${EXTRA_COMMANDS[e] ?? e})`).join(", ");
     return `robotcode ${r.version ?? ""} is installed without the extras ${what}`.replace("  ", " ");

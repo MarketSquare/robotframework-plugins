@@ -1,11 +1,11 @@
 # PlatynUI CLI & Inspector
 
-Two diagnostic tools drive the **locator-development loop**: develop and verify an XPath selector *before* baking it into a test. They are separate packages from the RF library.
+Two diagnostic tools drive the **locator-development loop**: develop and verify an XPath selector *before* baking it into a test. They are separate packages from the RF library, installed through its `cli` and `inspector` extras so that their version matches the library's.
 
 ```bash
-uv tool install --prerelease allow platynui-cli
-uv tool install --prerelease allow platynui-inspector
-# pip alternative (inside the project venv): pip install --pre platynui-cli platynui-inspector
+uv add "robotframework-PlatynUI[cli,inspector]>=0.14.0.dev26,<0.15"   # in the project, at the library's version
+# pip alternative (inside the project venv): pip install "robotframework-PlatynUI[cli,inspector]>=0.14.0.dev26,<0.15"
+# outside a project only: uv tool install "platynui-cli>=0.14.0.dev26,<0.15"
 ```
 
 Prebuilt wheels (no Rust). They talk to the **live desktop** — Linux needs AT-SPI2 running (see `platform-setup.md`).
@@ -28,7 +28,8 @@ platynui-cli query "//control:Button[@Name='OK']/@Bounds"     # an attribute
 platynui-cli query "count(//control:Button)" --format json    # a value
 
 # Dump a subtree to read structure / discover roles & attributes:
-platynui-cli snapshot "//control:Window" --pretty
+platynui-cli snapshot "//control:Window" --no-attrs --no-color          # structure only: start here
+platynui-cli query "//control:Window//control:Button[@Name='OK']/@*"   # every attribute of one element
 platynui-cli snapshot "//control:Window" --format xml --output windows.xml
 platynui-cli snapshot "//control:Window" --max-depth 3 --attrs default
 platynui-cli snapshot "//control:Window" --include "control:Bounds*" "app:*" --no-color
@@ -49,7 +50,8 @@ platynui-cli focus "//control:Button[@Name='New File']"
 platynui-cli screenshot screen.png
 platynui-cli screenshot --rect "0,0,800,600"
 
-platynui-cli window --list
+platynui-cli window --list                  # default XPath //control:Window: lists no GTK window on Linux
+platynui-cli window --list "//control:Frame"   # Linux (GTK) top-level windows
 platynui-cli window "//control:Window[@Name='Calculator']" --bring-to-front --wait-ms 500
 platynui-cli window "…" --minimize | --maximize | --restore | --close | --move X Y | --resize W H
 
@@ -65,6 +67,8 @@ platynui-cli keyboard list                  # discover valid key names
 platynui-cli keyboard type "Hello <Ctrl+A>" --delay-ms 50
 platynui-cli keyboard press "<Ctrl+S>"
 ```
+
+> A `snapshot` with attributes prints 40+ lines per node (about 35 KB for a small window). Use `--no-attrs` for the structure and `query "<xpath>/@*"` for one element.
 
 > The **published CLI wheel has no `--mock`** — it always talks to the live desktop. Mock requires a source build with `--features mock-provider`.
 

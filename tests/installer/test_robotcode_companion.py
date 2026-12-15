@@ -207,7 +207,7 @@ def test_file_mode_stays_offline_by_default(tmp_path: Path, fake_home: Path, no_
     assert _install(project, "--agent", "opencode", "--mode", "files", "--yes") == 0
     assert _skill_dirs(project) == []
     out = " ".join(capsys.readouterr().out.split())
-    assert "--robotcode-source" in out and "git clone --depth 1 --branch robotcode--v2.8.0" in out
+    assert "--robotcode-source" in out and "git clone --depth 1 --branch robotcode--v2.9.0" in out
 
 
 @pytest.mark.parametrize("agent", ["claude-code", "codex", "cursor", "copilot"])

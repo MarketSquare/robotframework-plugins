@@ -6,4 +6,4 @@ robotframework-requests>=0.9.7
 # robotframework-seleniumlibrary>=6.7
 
 # Developer tools (required by rf-core; [all] includes Robocop)
-robotcode[all]>=2.8
+robotcode[all]>=2.9

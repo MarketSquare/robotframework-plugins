@@ -2,7 +2,7 @@
 # Live desktop example — drives the OS Calculator with PlatynUI.BareMetal.
 #
 # REQUIRES A REAL DESKTOP:
-#   - robotframework-PlatynUI new_core:  uv add --prerelease allow robotframework-PlatynUI
+#   - robotframework-PlatynUI new_core:  uv add "robotframework-PlatynUI>=0.14.0.dev26,<0.15"
 #   - Windows, or Linux with a running AT-SPI2 bus on an X11 (or XWayland) session
 #     (see references/platform-setup.md). Wayland is degraded for pointer/coords.
 #

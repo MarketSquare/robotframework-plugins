@@ -2,7 +2,7 @@
 name: rf-restinstance
 description: "Use first, before answering, for RF API tests with RESTinstance: JSON Schema. Not installs: rf-setup."
 license: Apache-2.0
-compatibility: Requires Python 3.11+, robotframework>=7, robotcode[all]>=2.8 and RESTinstance in the project environment.
+compatibility: Requires Python 3.11+, robotframework>=7, robotcode[all]>=2.9 and RESTinstance in the project environment.
 metadata:
   author: manykarim
 ---

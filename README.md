@@ -9,7 +9,7 @@ Install `rf-core` for the Robot Framework language, environment setup and Python
 1. Add robotcode to the project's Python environment. The skills and hooks run it:
 
    ```bash
-   uv add --dev "robotcode[all]>=2.8"      # or, in an active venv: pip install "robotcode[all]>=2.8"
+   uv add --dev "robotcode[all]>=2.9"      # or, in an active venv: pip install "robotcode[all]>=2.9"
    ```
 
 2. Add the plugins to your agent. You always need `rf-core`. Add one plugin for each library you test with:
@@ -296,7 +296,7 @@ Some organisations allow only approved plugin marketplaces. `rf-core` and the te
 2. **Mirror it internally.** Clone `robotcodedev/robotframework-agent-plugins` to an internal git host with its `robotcode--v<version>` tags. Keep the marketplace name `robotframework-agent-plugins` in its `marketplace.json`, register it with `extraKnownMarketplaces`, and allow it by host or path pattern. A same-named mirror satisfies `rf-stack`'s dependency (checked with Claude Code 2.1.331, `tests/live/claude_dependency.sh`).
 3. **Install the skill as plain files.** Install `rf-core` and the technology plugins, then add the robotcode skill folder from a pinned tag. Claude Code's marketplace allowlist doesn't apply to plain skills:
    ```bash
-   git clone --depth 1 --branch robotcode--v2.8.0 https://github.com/robotcodedev/robotframework-agent-plugins   # or your mirror
+   git clone --depth 1 --branch robotcode--v2.9.0 https://github.com/robotcodedev/robotframework-agent-plugins   # or your mirror
    uvx robotframework-plugins install --agent <agent> --robotcode-source ./robotframework-agent-plugins
    # or by hand: cp -r robotframework-agent-plugins/plugins/robotcode/skills/robotcode ~/.claude/skills/
    ```
@@ -357,7 +357,7 @@ The installer, hooks and scripts send nothing anywhere. The installer only touch
 
 - **Post-save validation**: Checks every written `.robot`/`.resource` file with `robotcode analyze code` (project environment first): syntax, argument and import errors are fed back to the agent; unknown keywords and variables are reported, and block only if still unresolved when the agent finishes; Robocop adds advice: deprecated syntax (`[Return]`, `Run Keyword If`, `Force Tags`, …) is reported as a **non-blocking warning** (`RF_AGENTSKILLS_DEPRECATION_CHECK=warn|off`); an opt-in per-file dry run (`RF_AGENTSKILLS_FILE_DRYRUN=1`). See `plugins/rf-core/hooks/README.md`.
 - **Skill routing**: Routes RF-related prompts to the appropriate skill (short routing text, ≤ 450 characters)
-- **Environment check**: Checks for Robot Framework, robotcode (≥ 2.8 with the `[all]` extras) and the RF packages at session start. When robotcode is missing or incomplete, the agent gets a short notice with the install command for your project's tool (uv, Poetry, PDM, Hatch or pip), and is told to ask you before installing.
+- **Environment check**: Checks for Robot Framework, robotcode (≥ 2.9 with the `[all]` extras) and the RF packages at session start. When robotcode is missing or incomplete, the agent gets a short notice with the install command for your project's tool (uv, Poetry, PDM, Hatch or pip), and is told to ask you before installing.
 - **Test reminder**: Reminds you to run tests when the session ends
 
 What reaches the model differs per agent. Each hook writes the shape the calling agent reads (checked live on the versions named):
@@ -376,19 +376,19 @@ What reaches the model differs per agent. Each hook writes the shape the calling
 
 - A supported coding agent (see the install matrix above)
 - **Python 3.10+** and **robotframework** in the project environment
-- **robotcode[all] 2.8 or later** in the project environment. The skills run `robotcode doc`, `robotcode analyze code`, `robotcode results` and `robotcode robot-debug`, and the validation hooks run `robotcode analyze code`. Install it next to Robot Framework, never with `uvx`, `pipx` or `uv tool` (an isolated robotcode cannot see the project's libraries):
+- **robotcode[all] 2.9 or later** in the project environment. The skills run `robotcode doc`, `robotcode analyze code`, `robotcode results`, and `robotcode session` to step through the REPL and `robotcode robot-debug`; the validation hooks run `robotcode analyze code`. 2.9 is the first version with `robotcode session`. Install it next to Robot Framework, never with `uvx`, `pipx` or `uv tool` (an isolated robotcode cannot see the project's libraries):
 
   ```bash
-  uv add --dev "robotcode[all]>=2.8"                 # uv
-  poetry add --group dev "robotcode[all]>=2.8"       # Poetry
-  pdm add -dG dev "robotcode[all]>=2.8"              # PDM
-  pip install "robotcode[all]>=2.8"                  # venv + pip (venv active; add it to requirements-dev.txt)
-  uv pip install --python .venv "robotcode[all]>=2.8"   # a venv made with `uv venv` (it has no pip)
+  uv add --dev "robotcode[all]>=2.9"                 # uv
+  poetry add --group dev "robotcode[all]>=2.9"       # Poetry
+  pdm add -dG dev "robotcode[all]>=2.9"              # PDM
+  pip install "robotcode[all]>=2.9"                  # venv + pip (venv active; add it to requirements-dev.txt)
+  uv pip install --python .venv "robotcode[all]>=2.9"   # a venv made with `uv venv` (it has no pip)
   ```
 
-  With Hatch, add `robotcode[all]>=2.8` to the dependencies of the environment that runs the tests. When robotcode is missing or lacks an extra, the session check gives the agent the command for your project's tool, and tells it to ask you before installing.
+  With Hatch, add `robotcode[all]>=2.9` to the dependencies of the environment that runs the tests. When robotcode is missing or lacks an extra, the session check gives the agent the command for your project's tool, and tells it to ask you before installing.
 
-  Why `[all]`: the base package only has `config` and `profiles`; the skills need the `runner` (`robot`, `discover`, `results`), `analyze` and `repl` (`doc`, `robot-debug`) extras, and the hooks need Robocop, which only `[all]` brings in as well. A CI job that only runs tests can use `robotcode[runner]`.
+  Why `[all]`: the base package only has `config` and `profiles`; the skills need the `runner` (`robot`, `discover`, `results`), `analyze` and `repl` (`doc`, `session`, `robot-debug`) extras, and the hooks need Robocop, which only `[all]` brings in as well. A CI job that only runs tests can use `robotcode[runner]`.
 - **Recommended:** the `robotcode` plugin (`robotcode@robotframework-agent-plugins`) next to these plugins. It owns running, discovery, keyword documentation, result analysis, static analysis, `robot.toml` configuration, the REPL and the debugger; these plugins own Robot Framework syntax, Python keyword libraries, the test-library skills, environment setup, the validation hooks and the design, diagnosis and migration subagents.
 - New to Robot Framework setup? The `setup` skill (`rf-setup`) walks an agent through installing it into a project environment (uv preferred; it also covers venv + pip and Poetry).
 
@@ -405,14 +405,14 @@ uv add robotframework-seleniumlibrary              # Selenium skill (Selenium Ma
 uv add robotframework-appiumlibrary                # Appium skill (+ npm Appium server and drivers)
 uv add robotframework-requests                     # Requests skill
 uv add RESTinstance                                # RESTinstance skill (Python 3.11+)
-uv add --prerelease allow robotframework-PlatynUI  # PlatynUI skill (preview; Python 3.12+; a plain install gets old 0.9.2)
+uv add "robotframework-PlatynUI>=0.14.0.dev26,<0.15"  # PlatynUI skill (preview dev builds; Python 3.12+; without the range you get old 0.9.2)
 ```
 
 ## Compatibility
 
 - **Robot Framework** 7+ (uses modern syntax: RETURN, IF/ELSE, TRY/EXCEPT)
 - **Python** 3.10+ (installer, skill scripts and robotcode)
-- **robotcode** 2.8+ with the `all` extra, in the project environment
+- **robotcode** 2.9+ with the `all` extra, in the project environment
 - **Coding agents** (see the install matrices above): Claude Code ≥ 2.1, GitHub Copilot CLI (plugin verified with 1.0.91), GitHub Copilot in VS Code ≥ 1.108 (plugin verified with 1.138 and 1.142), OpenAI Codex (plugin verified with 0.153.4 and 0.161.0), Cursor ≥ 2.4 (plugin loader checked in CLI 2026.10.01), OpenCode, Project Goose ≥ 1.25, Claude Desktop (skills via ZIP upload)
 
 ## Upgrading from rf-agentskills

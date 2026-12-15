@@ -68,7 +68,7 @@ def test_the_policy_is_linked_and_states_robotcode_first() -> None:
 def test_the_guide_maps_every_robotcode_capability() -> None:
     table = _section(_text("AGENTS.md"), "RobotCode first")
     for cmd in ("robotcode robot", "robotcode discover", "robotcode analyze code", "robotcode results",
-                "robotcode repl", "robotcode robot-debug", "robotcode doc keyword", "robotcode --wrapper",
+                "robotcode repl", "robotcode robot-debug", "robotcode session start", "robotcode doc keyword", "robotcode --wrapper",
                 "robotcode config", "robotcode profiles"):
         assert f"`{cmd}" in table, cmd
 
