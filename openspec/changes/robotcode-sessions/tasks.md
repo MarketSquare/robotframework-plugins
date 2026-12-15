@@ -3,7 +3,7 @@
 ## 1. robotcode 2.9 floor, lock and CI (D1, D2)
 
 - [x] 1.1 Change the dev dependency in `pyproject.toml` to `robotcode[all]>=2.9` and run `uv lock`. Verify: `uv sync --all-packages` succeeds without flags, `uv run robotcode --version` prints 2.9.x, and `uv.lock` has no robotcode 2.8.
-- [ ] 1.2 Change the robotcode install lines in `.github/workflows/ci.yml` to `robotcode[all]>=2.9` and add a smoke step after the install of the repository-tests job: `robotcode session start repl`, `send` of `Log    ok`, `stop`, with the stop in a `trap … EXIT` and a `timeout` on each command. Verify:
+- [x] 1.2 Change the robotcode install lines in `.github/workflows/ci.yml` to `robotcode[all]>=2.9` and add a smoke step after the install of the repository-tests job: `robotcode session start repl`, `send` of `Log    ok`, `stop`, with the stop in a `trap … EXIT` and a `timeout` on each command. Verify:
   - the step's script, copied from `ci.yml`, runs locally in the synced environment with exit code 0 and leaves no session in `robotcode session list`;
   - a test asserts that all three robotcode install lines in `ci.yml` say `robotcode[all]>=2.9`;
   - the PR's CI run is green before merge.
